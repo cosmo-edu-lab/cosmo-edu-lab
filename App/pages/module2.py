@@ -1816,10 +1816,10 @@ mjx-container[display="true"] > svg {
             <b>Fit the Data:</b> Adjust the slider until the <b>Green simulated curve</b> perfectly overlaps the observed data points.
         </li>
         <li style="margin-bottom: 8px;">
-            <b>Minimize <span class="math">\(\chi^2\)</span>:</b> Watch the Chi-squared value. The best fit corresponds to the minimum <span class="math">\(\chi^2\)</span>, representing the most statistically accurate quantity of Dark Matter.
-        </li>
+          <b>Minimize <span class="math">\(\chi^2\)</span>:</b> Watch the Chi-squared value (already normalized by the degrees of freedom, <span class="math">\(\mathrm{dof} = N - P\)</span>). The best fit corresponds to the minimum <span class="math">\(\chi^2\)</span> (ideally close to 1), representing the most statistically accurate Dark Matter fraction.
+      </li>
         <li style="margin-bottom: 8px;">
-            <b>Inspect Vertical Distances (Residuals):</b> Click the <b>Chi2</b> button below the <span class="math">\(\chi^2\)</span> plot to open a zoomed interactive graph showing the vertical distance lines (<span class="math">\(v_{\mathrm{obs}} - v_{\mathrm{sim}}\)</span>) between the observed points and the simulated curve. You can toggle the lines on/off, adjust the synced Dark Matter slider, and hover over each vertical line or point to inspect its individual <span class="math">\(\Delta v\)</span> and <span class="math">\(\chi^2_i\)</span> value.
+            <b>Inspect Vertical Distances (Residuals):</b> Click the <b>&chi;&sup2;</b> button below the <span class="math">\(\chi^2\)</span> plot to open a zoomed interactive graph showing the vertical distance lines (<span class="math">\(v_{\mathrm{obs}} - v_{\mathrm{sim}}\)</span>) between the observed points and the simulated curve. You can toggle the lines on/off, adjust the synced Dark Matter slider, and hover over each vertical line or point to inspect its individual <span class="math">\(\Delta v\)</span> and <span class="math">\(\chi^2_i\)</span> value.
         </li>
         <li style="margin-bottom: 8px;">
             <b>Analyze Mass Distribution:</b> Observe the <i>Mass vs Radius</i> plot to see that while baryons dominate the center, Dark Matter dominates the outer halo.
@@ -1985,7 +1985,7 @@ mjx-container[display="true"] > svg {
                                 .classes('w-1/2') \
                                 .props('color=purple label-always label-value="0.0%"')
                             dialog_gal_dm_badge = ui.html(
-                                'DM / M<sub>tot</sub>: <b>0.0%</b>'
+                                'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                             ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-sm font-medium border border-purple-300')
 
                        
@@ -2057,7 +2057,7 @@ mjx-container[display="true"] > svg {
 
                                     # Slider e badge con pedice vero allineati al pannello principale
                                     dialog_dm_slider.props(f'label-value="{dm_ratio_gal * 100:.1f}%"')
-                                    dialog_gal_dm_badge.set_content(f'DM / M<sub>tot</sub>: <b>{dm_ratio_gal * 100:.1f}%</b>')
+                                    dialog_gal_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_ratio_gal * 100:.1f}%</b>')
 
                                     title_label.set_text(f"3D Mass Distribution: {current_gal}")
 
@@ -2237,9 +2237,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                         </li>
                                                         
                                                         <li style="margin-top: 8px;">
-                                                            <b>Step 10:</b> Fit quality (reduced \( \chi^2/\mathrm{dof} \))<br>
-<span class="math">\( \chi^2_{\mathrm{red}} = \frac{1}{N - 3} \sum_{i=1}^N \left(\tfrac{v_{\mathrm{obs}}(r_i) - v_{\mathrm{tot,sim}}(r_i)}{\sigma_i}\right)^2 \)</span>
-                                                        </li>
+          <b>Step 10:</b> Fit quality (<span class="math">\( \chi^2 \)</span>)<br>
+          <span class="math">\( \chi^2 = \frac{1}{N - P} \sum_{i=1}^N \left(\tfrac{v_{\mathrm{obs}}(r_i) - v_{\mathrm{tot,sim}}(r_i)}{\sigma_i}\right)^2 \)</span><br>
+          where the sum is divided by the degrees of freedom \( \mathrm{dof} = N - P \) (\( N \) observed points, \( P = 3 \) fitted parameters: \( \Upsilon, r_s, \rho_s \)). A value \( \chi^2 \approx 1 \) indicates a good fit.
+      </li>
                                                     </ul>
                     <h4>Plot Legend</h4>
                     <ul style="margin-top: 5px;">
@@ -2280,18 +2281,18 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
             <h3>Parabolic Interpolation and &chi;&sup2; Minimization</h3>
 
             <h4>What is &chi;&sup2;?</h4>
-            <p>
-                The <b>&chi;&sup2; (Chi-squared)</b> statistic measures the agreement between observed data and a theoretical model.
-                Geometrically, it represents the <b>sum of the squared vertical distances</b> between each observed velocity point and the simulated curve, weighted by the experimental error (<span class="math">\(\sigma_i\)</span>).
-            </p>
-            <div style="text-align: center; margin: 12px 0;">
-                <span class="math">$$ \chi^2 = \sum \frac{(v_{\mathrm{obs},i} - v_{\mathrm{sim},i})^2}{\sigma_i^2} $$</span>
-            </div>
-            <p style="font-style: italic;">
-                Where <span class="math">\( v_{\mathrm{obs},i} \)</span> is the observed velocity (blue points), <span class="math">\( v_{\mathrm{sim},i} \)</span> is the simulated velocity (green curve) at radius <span class="math">\( i \)</span>, and <span class="math">\( \sigma_i \)</span> is the experimental error from data.
-            </p>
+          <p>
+              The <b>&chi;&sup2; (Chi-squared)</b> statistic measures the agreement between observed data and a theoretical model.
+              Geometrically, it takes the sum of the squared vertical distances between each observed velocity point and the simulated curve, weighted by the experimental uncertainty (<span class="math">\(\sigma_i\)</span>), and divides it by the number of <b>degrees of freedom</b> (<span class="math">\(\mathrm{dof} = N - P\)</span>):
+          </p>
+          <div style="text-align: center; margin: 12px 0;">
+              <span class="math">$$ \chi^2 = \frac{1}{N - P} \sum_{i=1}^{N} \frac{(v_{\mathrm{obs},i} - v_{\mathrm{sim},i})^2}{\sigma_i^2} $$</span>
+          </div>
+          <p style="font-style: italic;">
+              Where <span class="math">\( v_{\mathrm{obs},i} \)</span> is the observed velocity (blue points), <span class="math">\( v_{\mathrm{sim},i} \)</span> is the simulated velocity (green curve) at radius <span class="math">\( i \)</span>, <span class="math">\( \sigma_i \)</span> is the observational error, <span class="math">\( N \)</span> is the number of data points, and <span class="math">\( P = 3 \)</span> is the number of fitted model parameters (<span class="math">\(\Upsilon, r_s, \rho_s\)</span>). Dividing by <span class="math">\(\mathrm{dof} = N - P\)</span> allows comparing galaxies with different numbers of data points: a statistically good fit corresponds to <span class="math">\(\chi^2 \approx 1\)</span>.
+          </p>
 
-            <h4>How to find the minimum &chi;&sup2;</h4>
+          <h4>How to find the minimum &chi;&sup2;</h4>
             <p>
                 By sampling three different Dark Matter fractions, the app fits a parabola through the three points and finds its vertex, which corresponds to the minimum <span class="math">\(\chi^2\)</span> (best fit).
             </p>
@@ -2300,7 +2301,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                 <li><b>1b)</b> Press the <b>Add point</b> button each time to add the points to the <span class="math">\(\chi^2\)</span> plot.</li>
                 <li><b>2a)</b> Alternatively, click <b>Tool</b> and enter 3 values for the Dark Matter fraction (M<sub>DM</sub> / M<sub>tot</sub>, between 0 and 1).</li>
                 <li><b>2b)</b> Press <b>Compute Minimum</b> to plot the parabola and display the minimum value.</li>
-                <li><b>3)</b> Click <b>Chi2</b> button to inspect the zoomed rotation curve with the vertical distance lines (<span class="math">\(v_{\mathrm{obs}} - v_{\mathrm{sim}}\)</span>) and the individual <span class="math">\(\chi^2_i\)</span> of each point.</li>
+                <li><b>3)</b> Click <b>&chi;&sup2;</b> button to inspect the zoomed rotation curve with the vertical distance lines (<span class="math">\(v_{\mathrm{obs}} - v_{\mathrm{sim}}\)</span>) and the individual <span class="math">\(\chi^2_i\)</span> of each point.</li>
             </ul>
         """).props('aria-label="Explanation of chi-squared minimization"')
 
@@ -2335,68 +2336,25 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         """,
                         r"""
                         <h3>Phase 2: Galaxy Panel – Formulating a New Hypothesis</h3>
-                        <p><b>Goal:</b> Find a mathematical solution to the discrepancy that emerged in Phase 2.</p>
+                        <p><b>Goal:</b> Find a mathematical solution to the discrepancy that emerged in Phase 1.</p>
                         
                         <h4>Analysis of the Discrepancy:</h4>
                         <ul>
-                            <li>Take back the Keplerian orbital velocity formula that you derived in Phase 1.</li>
+                            <li>Take back the Keplerian orbital velocity formula that you derived in the Kepler Panel.</li>
                             <li>Look at the observational data in the graph (blue points): the velocity does not drop, but remains almost constant even at very large distances. The Keplerian prediction (red curve) does not match the experimental data.</li>
                             <li>Why do the peripheral stars of the galaxy travel so fast?</li>
                             <li>How can the discrepancy between observations and prediction be resolved?</li>
                         </ul>
                         """,
                         r"""
-                        <h3>Building Model :</h3>
-                        <ul>
-                            <li>Look at the equation: if the radius in the denominator grows (as we see in the graph), what must happen to the Mass in the numerator so that the velocity remains constant and the equation remains mathematically correct?</li>
-                            <li>If we had to add mass, is it luminous mass (visible stars, dust, gas) or is it something else?</li>
-                        </ul>
-                        """
-                    ,
-
-
-                    
-                        
-                        r"""
-                        <h3>Phase 3: Galaxy Panel – Predicting in a New Context (Galaxies)</h3>
-                        <p><b>Goal:</b> Use the Solar System Model you just created to make a prediction in the context of galaxies.</p>
-                        
-                        <h4>Formulate your prediction:</h4>
-                        <ul>
-                            <li>Before looking at the App's data, gather in your group and draw your prediction on a piece of paper: what do you expect the velocity graph of stars rotating around the center of a galaxy to look like as you move further from the center?</li>
-                        </ul>
-                        """,
-                        r"""
-                        <h3>Observation of Real Data:</h3>
-                        <ul>
-                            <li>In the App, module 2, "Galaxy Panel" section, select a real galaxy (dataset) from the dropdown menu.</li>
-                            <li>Observe the left graph representing the rotation velocity of stars as a function of distance from the galactic center: the blue points represent the "Observed Data" (real measurements with optical instruments), while the red line represents the theoretical Keplerian curve (what you would expect based on the formula found for the Solar System).</li>
-                            <li>Observing the App's graph, why are the two curves (red line and blue points) different? Which curve do you think is correct for galaxies and why?</li>
-                        </ul>
-                        """,
-                        r"""
-                        <h3>Phase 4: Galaxy Panel – Formulating a New Hypothesis</h3>
-                        <p><b>Goal:</b> Find a mathematical solution to the discrepancy that emerged in Phase 2.</p>
-                        
-                        <h4>Analysis of the Discrepancy:</h4>
-                        <ul>
-                            <li>Take back the Keplerian orbital velocity formula that you derived in Phase 1.</li>
-                            <li>Look at the observational data in the graph (blue points): the velocity does not drop, but remains almost constant even at very large distances. The Keplerian prediction (red curve) does not match the experimental data.</li>
-                            <li>Why do the peripheral stars of the galaxy travel so fast?</li>
-                            <li>How can the discrepancy between observations and prediction be resolved?</li>
-                        </ul>
-                        """,
-                        r"""
-                        <h3>Building Model :</h3>
+                        <h3>Building Model:</h3>
                         <ul>
                             <li>Look at the equation: if the radius in the denominator grows (as we see in the graph), what must happen to the Mass in the numerator so that the velocity remains constant and the equation remains mathematically correct?</li>
                             <li>If we had to add mass, is it luminous mass (visible stars, dust, gas) or is it something else?</li>
                         </ul>
                         """,
-                        
-                    
                         r"""
-                        <h3>Phase 5: Galaxy Panel – Quantifying Model </h3>
+                        <h3>Phase 3: Galaxy Panel – Quantifying Model</h3>
                         <p><b>Goal:</b> Verify if Model 2 fits the real data using multisensorial and statistical analysis.</p>
                         
                         <h4>Roles Distribution:</h4>
@@ -2409,14 +2367,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         <hr style="margin: 15px 0;">
 
-                        <h4>Exercise : Slider Exercise</h4>
+                        <h4>Exercise: Slider Exercise</h4>
                         <ul>
                             <li>The Navigator selects a galaxy from the dropdown menu (module 2 – Galaxy panel) and starts adding mass by moving the slider. Observe the green curve (simulated) moving. Try different mass values until you get a good match between the simulated curve and the data.</li>
                             <li>When you have reached the match between the simulated curve and the data, what dark matter value do you read on the graph? The Data Analyst checks the dark matter value and also takes care of the following statistical exercise.</li>
                         </ul>
                         """,
                         r"""
-                        <h3>Exercise : Multisensory Exercise</h3>
+                        <h3>Exercise: Multisensory Exercise</h3>
                         <ul>
                             <li>The data is converted into sound frequencies (high pitch = high velocity values, low pitch = low values) to perceive the velocity values in a multisensory way.</li>
                             <li>The Listener clicks the 'activate audio' button and listens to the sound of the data by selecting (one at a time) 'observed velocity', 'baryonic velocity', and 'simulated velocity'. Listen to both the sound of the entire curve and the average.</li>
@@ -2425,9 +2383,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         </ul>
                         """,
                         r"""
-                        <h3>Exercise : Statistical Exercise (Chi-Squared Minimization)</h3>
+                        <h3>Exercise: Statistical Exercise (Chi-Squared Minimization)</h3>
                         <ul>
-                           <li>Let's call <b>v<sub>obs</sub></b> the Observed velocity (blue point) and <b>v<sub>sim</sub></b> the Simulated velocity from the model (green curve). The vertical distance/error is (v<sub>obs</sub> &minus; v<sub>sim</sub>). Open the <b>Residuals</b> window below the Chi-Squared plot to visualize these vertical distances: if we sum all of them (some positive above the curve, others negative below), what happens mathematically?</li>
+                            <li>Let's call <b>v<sub>obs</sub></b> the Observed velocity (blue point) and <b>v<sub>sim</sub></b> the Simulated velocity from the model (green curve). The vertical distance/error is (v<sub>obs</sub> &minus; v<sub>sim</sub>). Click the <b>&chi;&sup2;</b> button below the Chi-Squared plot to visualize these vertical distances: if we sum all of them (some positive above the curve, others negative below), what happens mathematically?</li>
                             <li>How do we solve the problem of negative numbers in statistics if we only want to sum positive error quantities?</li>
                             <li>Does a 10 km/s error on a very slow star weigh the same as a 10 km/s error on a very fast one? How is the formula modified to account for this?</li>
                             <li>The Chi-Squared calculates the difference between the blue points (observations) and the green line (simulated model based on a mass density distribution).</li>
@@ -2530,7 +2488,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         ui.label("Move the slider to add the dark matter to the simulated velocity curve") \
                             .props('id=alpha_slider_label aria-live=polite tabindex=0')
                         gal_dm_badge = ui.html(
-                            'DM / M<sub>tot</sub>: <b>0.0%</b>'
+                            'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                         ).classes('px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-sm font-medium border border-blue-300')
 
                     alpha_slider = aria_slider(
@@ -2786,8 +2744,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ax.set_xlim(x_min_chi, x_max_chi)
                                     ax.set_ylim(y_min_chi, y_max_chi)
                                 
-                                ax.set_xlabel(r" $M_{DM}/M_{tot}$", fontsize=10)
-                                ax.set_ylabel(r"χ²/dof", fontsize=10)
+                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=10)
+                                ax.set_ylabel(r"$\chi^2$", fontsize=10)
                                 ax.grid(True)
                                 
                                 handles, labels = ax.get_legend_handles_labels()
@@ -2806,7 +2764,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 
                                 plt.title("χ² Minimization",fontsize=12,fontweight='bold')
                                 plt.tight_layout()
-                                ui.element('div').props('role=status aria-live=polite tabindex=0 aria-label=Plot showing chi-square minimization curve; X axis is dark matter mass in solar masses, Y axis is chi-square per degree of freedom')
+                                ui.element('div').props('role=status aria-live=polite tabindex=0 aria-label=Plot showing chi-square minimization curve; X axis is dark matter mass fraction, Y axis is chi-square')
 
             
                     
@@ -2854,7 +2812,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             el.on('update:model-value', lambda: refresh_formula_from_inputs())
 
                         
-                        result_label = ui.label("Min: ---").classes("text-green-600 font-bold text-lg my-2")
+                        result_label = ui.html("Min: ---").classes("text-green-600 font-bold text-lg my-2")
 
                      
                         def compute_and_update():
@@ -2893,7 +2851,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     .classes('flex-1 min-w-[200px]') \
                                     .props('color=green label-always label-value="0.0%"')
                                 chi2_lab_dm_badge = ui.html(
-                                    'DM / M<sub>tot</sub>: <b>0.0%</b>'
+                                    'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                                 ).classes('px-3 py-1 rounded-full bg-green-100 text-green-900 text-sm font-medium border border-green-300 whitespace-nowrap')
 
                             with ui.row().classes('items-center gap-3'):
@@ -2933,7 +2891,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         dm_pct = dm_ratio * 100.0
                         chi2_lab_title.set_content(f'χ² Interactive Explorer — {clean_name}')
                         chi2_lab_slider.props(f'label-value="{dm_pct:.1f}%"')
-                        chi2_lab_dm_badge.set_content(f'DM / M<sub>tot</sub>: <b>{dm_pct:.1f}%</b>')
+                        chi2_lab_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_pct:.1f}%</b>')
 
                         # Calcolo residui e chi2 ridotto identico ad add_chi2_point()
                         mask = np.isfinite(r_ngc) & np.isfinite(v_obs) & np.isfinite(v_err) & (v_err > 0) & np.isfinite(v_sim)
@@ -2950,7 +2908,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         signed_sum = float(np.sum(diff)) if len(diff) > 0 else 0.0
 
                         chi2_lab_metrics.set_content(
-    f'<b>DM / M<sub>tot</sub>:</b> {dm_pct:.1f}% &nbsp;|&nbsp; '
+    f'<b>M<sub>DM</sub> / M<sub>tot</sub>:</b> {dm_pct:.1f}% &nbsp;|&nbsp; '
     f'<b>&Sigma;(v<sub>obs</sub> &minus; v<sub>sim</sub>):</b> {signed_sum:+.2f} km/s &nbsp;|&nbsp; '
     f'<b>&chi;&sup2;:</b> <span style="color:#15803d; font-weight:bold;">{chi2_red:.2f}</span>'
 )
@@ -2966,7 +2924,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         fig.add_trace(go.Scatter(
                             x=r_ngc, y=v_sim, mode='lines', name='Simulated (Baryons + DM)',
                             line=dict(color='green', width=2.5),
-                            hovertemplate=f'<b>Simulated</b><br>r = %{{x:.2f}} kpc<br>v<sub>sim</sub> = %{{y:.1f}} km/s<br>DM / M<sub>tot</sub> = {dm_pct:.1f}%<extra></extra>'
+                            hovertemplate=f'<b>Simulated</b><br>r = %{{x:.2f}} kpc<br>v<sub>sim</sub> = %{{y:.1f}} km/s<br>M<sub>DM</sub> / M<sub>tot</sub> = {dm_pct:.1f}%<extra></extra>'
                         ))
 
                         # Valori pre-formattati come stringhe in Python (garantisce esattamente 2 decimali su Δv e χ²)
@@ -3013,7 +2971,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
     'v<sub>sim</sub> (Simulated) = %{customdata[2]} km/s<br>'
     'Δv = v<sub>obs</sub> − v<sub>sim</sub> = %{customdata[3]} km/s<br>'
     '<b>Point χ²<sub>i</sub> = %{customdata[4]}</b><br>'
-    'DM / M<sub>tot</sub> = %{customdata[5]}%<extra></extra>'
+    'M<sub>DM</sub> / M<sub>tot</sub> = %{customdata[5]}%<extra></extra>'
 )
                             ))
 
@@ -3028,7 +2986,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 'Radius r = %{customdata[0]} kpc<br>'
                                 'v<sub>obs</sub> = %{customdata[1]} km/s<br>'
                                 'v<sub>sim</sub> = %{customdata[2]} km/s (Δv = %{customdata[3]} km/s)<br>'
-                                '<b>Point χ²<sub>i</sub> = %{customdata[4]}</b> | DM / M<sub>tot</sub> = %{customdata[5]}%<extra></extra>'
+                                '<b>Point χ²<sub>i</sub> = %{customdata[4]}</b> | M<sub>DM</sub> / M<sub>tot</sub> = %{customdata[5]}%<extra></extra>'
                             )
                         ))
 
@@ -3204,7 +3162,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         with ui.column().classes('w-full justify-between items-center'):
                             chi2_plot_container = ui.column().classes('w-full')
                             with ui.row().classes("w-full justify-center mt-2"):
-                                aria_button("Chi2", "Open zoomed plot with vertical distance lines and point chi-squared", on_click=open_chi2_lab_dialog).classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-1 px-2 rounded")
+                                aria_button("χ²", "Open zoomed plot with vertical distance lines and point chi-squared", on_click=open_chi2_lab_dialog) \
+    .classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-1 px-2 rounded") \
+    .props('no-caps')
                                 aria_button("Add point", "Add point", on_click=lambda: add_chi2_point()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
                                 
                                 aria_button("Reset", "Reset", on_click=lambda: refresh_chi2_plot()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
@@ -3285,7 +3245,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                        
                             alpha_slider.props(f'label-value="{dm_ratio_gal * 100:.1f}%"')
-                            gal_dm_badge.set_content(f'DM / M<sub>tot</sub>: <b>{dm_ratio_gal * 100:.1f}%</b>')
+                            gal_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_ratio_gal * 100:.1f}%</b>')
 
                             with plot_container:
                                 plot_container.clear()
@@ -3556,7 +3516,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     if xmin < 0 or xmin >= 1.0 or ymin < 0:
                                         chi2_state['slider_result'] = "Invalid Result: Fraction must be 0 to 1"
                                     else:
-                                        chi2_state['slider_result'] = f"Min Fraction ≈ {xmin*100:.1f}%, χ²_min ≈ {ymin:.2f}"
+                                        chi2_state['slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {xmin*100:.1f}\%$, $\chi^2_{{\min}} \approx {ymin:.2f}$"
                                 else:
                                     chi2_state['slider_result'] = "Invalid shape. Try different values!"
                             else:
@@ -3608,11 +3568,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 ymin = np.polyval(coeffs, xmin)
                                 
                                 if xmin < 0 or xmin >= 1.0 or ymin < 0:
-                                    result_label.set_text("Invalid Result!")
+                                    result_label.set_content("Invalid Result!")
                                 else:
-                                    result_label.set_text(f"Min Fraction = {xmin*100:.1f}%,  χ² min = {ymin:.2f}")
+                                    result_label.set_content(f"Best Fit: M<sub>DM</sub>/M<sub>tot</sub> = {xmin*100:.1f}%, &chi;&sup2;<sub>min</sub> = {ymin:.2f}")
                             else:
-                                result_label.set_text("Invalid shape. Try different values!")
+                                result_label.set_content("Invalid shape. Try different values!")
                         
                             accessible_notify("Points computed. Check the minimum on the plot.", type_='success')
                             update_displays.refresh()
@@ -3625,7 +3585,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 if parabolic_state["points"]:
                                     section("Algorithm Points")
                                     for x,y in sorted(parabolic_state["points"], key=lambda p: p[0]):
-                                        ui.label(f"Fraction = {x*100:.1f}%, χ²/dof = {y:.2f}")
+                                        ui.html(f"M<sub>DM</sub>/M<sub>tot</sub> = {x*100:.1f}%, &chi;&sup2; = {y:.2f}")
                             history_display.clear()
                             with history_display:
                                 if parabolic_state["history"]:
@@ -4027,7 +3987,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     df_res = pd.DataFrame(results_data)
                                     fig = px.scatter(df_res, x="M_tot_edge", y="DM_Perc", hover_name="Galaxy",
                                                      log_x=True, color_discrete_sequence=['royalblue'],
-                                                     labels={"M_tot_edge": "Total Mass (M_sun)", "DM_Perc": "Dark Matter Fraction (%)"},
+                                                     labels={"M_tot_edge": "Total Mass (M<sub>☉</sub>)", "DM_Perc": "M<sub>DM</sub> / M<sub>tot</sub> (%)"},
                                                      title="Galaxies: Dark Matter Fraction vs Total Mass")
                                     fig.update_traces(marker=dict(size=12, line=dict(width=1, color='black')), opacity=0.8)
                                     ui.plotly(fig).classes('w-full max-w-4xl h-96')
@@ -4328,6 +4288,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
             <b>Fit the Data:</b> Adjust the slider until the <b>Green simulated histogram</b> perfectly overlaps the <b>Blue observed histogram</b>.
         </li>
         <li style="margin-bottom: 8px;">
+          <b>Minimize <span class="math">\(\chi^2_{\mathrm{binned}}\)</span>:</b> Sample three different slider values and click <b>Add point</b> to fit a parabola to Pearson's binned Chi-squared (<span class="math">\(\chi^2_{\mathrm{binned}}\)</span>, normalized by the degrees of freedom <span class="math">\(\mathrm{dof} = B - 3\)</span>). The vertex of the parabola yields the optimal Dark Matter fraction <span class="math">\(M_{\mathrm{DM}}/M_{\mathrm{tot}}\)</span> (a good fit gives <span class="math">\(\chi^2_{\mathrm{binned}} \approx 1\)</span>).
+      </li>
+        <li style="margin-bottom: 8px;">
             <b>Visual & Audio Check:</b> Watch the animation of galaxy movements and (if enabled) listen to the sonification: a high, constant pitch indicates a stable, bound cluster.
         </li>
     </ol>
@@ -4423,13 +4386,13 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                             <li>Calculate the standard deviation of the velocity (velocity dispersion) using the Excel formula <code>=STDEV.P(C2:C108)</code>.</li>
 
-                            <li>To obtain the dynamical mass, multiply 3 times the maximum radius by the squared standard deviation and divide by the constant G <code>=(3*L2*K2^2)/I2</code>.</li>
+                            <li>To obtain the dynamical mass, multiply 3 times the maximum radius by the squared standard deviation and divide by the constant G <code>=(3*J2*K2^2)/I2</code>.</li>
                             
                             <li style="background-color: #e0f2fe; padding: 10px; border-radius: 5px; margin: 10px 0;"><i><b>Note for astrophysicists:</b> This Excel calculation gives you the mass stopping at the last visible galaxy. In cosmology, the true Total Mass of the cluster (<span class="math">\(M_{200}\)</span>) extends much further into the dark halo! The App will automatically calculate the full <span class="math">\(M_{200}\)</span> for you solving the mathematical equations.</i></li>
 
-                            <li>Calculate the total stellar mass of the cluster by summing the values of each galaxy in the Stellar Mass column of the dataset <code>=SUM(G2:G108)</code>.</li>
+                            <li>Calculate the gas mass of the cluster using the pre-defined formula in Excel column<code>=6.51E-2*L2*((L2/2.86E+14)^0.21))</code>, where <code>L2</code> is the mass calculated in the previous step.</li>
 
-                            <li>Calculate the gas mass of the cluster using the pre-defined formula in Excel column<code>=(0.7*L2) * 0.093 * (((0.7*L2) / 200000000000000) ^ 0.21)</code>, where <code>L2</code> is the mass calculated in the previous step.</li>
+                         
 
                             <li>Calculate the Luminous Mass (stars, gas) by summing the total stellar mass and the gas mass. </li>
 
@@ -4470,7 +4433,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         <li>This exercise use the chi2 minimization method to find the best fit of the simulated distribution (green) to the observed distribution (blue).  </li>
 
-                       <li>The reduced &chi;&sup2; value compares the observed galaxy counts (O<sub>i</sub>, blue) and simulated galaxy counts (E<sub>i</sub>, green) across the velocity bins of the histogram.</li>
+                       <li>The binned Chi-squared (<span class="math">\(\chi^2_{\mathrm{binned}}\)</span>) compares observed galaxy counts (<span class="math">\(O_i\)</span>, blue) and simulated galaxy counts (<span class="math">\(E_i\)</span>, green) across the <span class="math">\(B\)</span> histogram bins, divided by the degrees of freedom (<span class="math">\(\mathrm{dof} = B - 3\)</span>, accounting for mean velocity, dispersion <span class="math">\(\sigma_{\mathrm{sim}}\)</span>, and total galaxy count <span class="math">\(N\)</span>): <span class="math">\(\chi^2_{\mathrm{binned}} = \frac{1}{B - 3}\sum_{i=1}^{B} \frac{(O_i - E_i)^2}{E_i}\)</span>.</li>
 
                         <li>Select a DM mass value using the slider and click 'Add point' (button below the central plot), repeat three times changing the value.</li>
 
@@ -4619,6 +4582,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
     <li><b>Step 2 — Membership filtering (Beers et al., 1990):</b> Retain galaxies within \( \pm 6000\,\mathrm{km/s} \) of the velocity peak, then apply iterative \( 3\sigma_{\mathrm{MAD}} \) clipping (\( \sigma_{\mathrm{MAD}} = 1.4826 \cdot \mathrm{MAD} \)) to remove foreground/background interlopers, leaving \( N \) cluster members.</li>
     <li><b>Step 3 — Peculiar velocities &amp; dispersion:</b> Center velocities in the cluster rest frame:
         <span class="math">\( v_{\mathrm{pec},i} = v_i - \bar{v}, \quad \sigma_{\mathrm{obs}} = \sqrt{\frac{1}{N}\sum_{i=1}^N v_{\mathrm{pec},i}^2} \)</span></li>
+   
     <li><b>Step 4 — Virial mass \( M_{200} \) and radius \( R_{200} \):</b> Using \( \rho_{\mathrm{crit}} = \frac{3 H_0^2}{8 \pi G} \) (\( H_0 = 73\,\mathrm{km\,s^{-1}\,Mpc^{-1}} \)), solve simultaneously:
         <span class="math">\( \sigma_{\mathrm{obs}}^2 = \frac{G M_{200}}{3 R_{200}}, \quad M_{200} = \frac{4}{3}\pi (200\rho_{\mathrm{crit}}) R_{200}^3 \)</span></li>
     <li><b>Step 5 — Luminosity distance &amp; stellar mass:</b> Using the linear Hubble law \( D_L \approx c z_{\mathrm{cluster}} / H_0 \) and distance modulus \( \mu = 5\log_{10}(D_L / 10\,\mathrm{pc}) \):
@@ -4639,6 +4603,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
         </ul>
     </li>
     <li><b>Step 9 — Histograms &amp; phase-space scatter plot:</b> Synthetic peculiar velocities are drawn from \( \mathcal{N}(0, \sigma_{\mathrm{bar}}) \) and \( \mathcal{N}(0, \sigma_{\mathrm{sim}}) \) using 100&times; Monte Carlo oversampling (each point weighted by 1/100) over 39 symmetric bins. The projected radius \( r_{\mathrm{proj},i} = \theta_i D_A \) from the BCG is computed solely to plot the <i>Peculiar Velocity vs. Projected Radius</i> scatter plot and the 3D cluster view.</li>
+<li><b>Step 10 — Fit quality (<span class="math">\( \chi^2_{\mathrm{binned}} \)</span>):</b> Comparing observed counts \( O_i \) and expected Gaussian counts \( E_i \) across \( B \) pooled super-bins (\( E_i \ge 1 \)), divided by the degrees of freedom \( \mathrm{dof} = B - 3 \):
+          <span class="math">\( \chi^2_{\mathrm{binned}} = \frac{1}{B - 3} \sum_{i=1}^{B} \frac{(O_i - E_i)^2}{E_i} \)</span>,
+          where \( \mathrm{dof} = B - 3 \) accounts for the 3 constrained parameters (mean velocity, dispersion \( \sigma_{\mathrm{sim}} \), and total galaxy count \( N \)).</li>
 </ul>
     """).props('role=dialog aria-modal=true aria-label="Computational notes"')
 
@@ -4646,14 +4613,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     with ui.tab_panel(t_chi2):
                                         html_info_box(r"""
                                          <h3>Chi-Square (χ²) Minimization for Histograms</h3>
-<p>The agreement between observed and simulated peculiar velocity distributions is quantified using <b>Pearson's reduced binned Chi-Square</b> (Pearson, 1900; Taylor, 1997).</p>
+<p>The agreement between observed and simulated peculiar velocity distributions is quantified using <b>Pearson's binned Chi-Square (<span class="math">\(\chi^2_{\mathrm{binned}}\)</span>)</b> (Pearson, 1900; Taylor, 1997).</p>
 <ul>
     <li><b>Step 1 — Symmetric binning:</b> Peculiar velocities \( v_{\mathrm{pec},i} = v_i - \bar{v} \) are grouped into <b>39 equally spaced bins</b> (40 symmetric edges) centered at \( 0\,\mathrm{km/s} \), giving observed galaxy counts \( O_i \).</li>
     <li><b>Step 2 — 100&times; Monte Carlo oversampling:</b> To obtain smooth expected counts \( E_i \) without random fluctuations from a single \( N \)-galaxy draw (Barlow &amp; Beeston, 1993), we generate \( 100 N \) velocities from \( \mathcal{N}(0, \sigma_{\mathrm{sim}}) \) and weight each point by \( 1/100 \) so that \( \sum E_i = N \).</li>
-    <li><b>Step 3 — Super-bin pooling &amp; Reduced Chi-Square:</b> To prevent small expected counts in the Gaussian tails from distorting \( \chi^2 \) while keeping all \( N \) galaxies, adjacent bins with \( E_i < 1 \) are iteratively combined into \( B \) super-bins satisfying \( E_i \ge 1 \) (Cochran, 1954; Hughes &amp; Hase, 2010):<br>
-        <span class="math">\( \chi^2_{\nu} = \frac{1}{B - 3} \sum_{i=1}^{B} \frac{(O_i - E_i)^2}{E_i} \)</span><br>
-        Here \( k = 3 \) constraints are subtracted for the mean velocity (centered at 0), the global velocity dispersion \( \sigma_{\mathrm{sim}} \), and the total sample size \( N \) (Taylor, 1997, Sec. 12.3, p. 269).</li>
-    <li><b>Why divide by \( E_i \)?</b> Bin counts follow Poisson statistics where the variance equals the expected count (\( \sigma_{\mathrm{counts}}^2 = E_i \)).</li>
+    <li><b>Step 3 — Super-bin pooling &amp; Binned Chi-Square:</b> To prevent small expected counts in the Gaussian tails from distorting \( \chi^2_{\mathrm{binned}} \) while keeping all \( N \) galaxies, adjacent bins with \( E_i < 1 \) are iteratively combined into \( B \) super-bins satisfying \( E_i \ge 1 \) (Cochran, 1954; Hughes &amp; Hase, 2010), and the sum is divided by the degrees of freedom \( \mathrm{dof} = B - 3 \):<br>
+          <span class="math">\( \chi^2_{\mathrm{binned}} = \frac{1}{B - 3} \sum_{i=1}^{B} \frac{(O_i - E_i)^2}{E_i} \)</span><br>
+          Here \( \mathrm{dof} = B - 3 \) accounts for the 3 constrained parameters (mean velocity centered at 0, dispersion \( \sigma_{\mathrm{sim}} \), and total galaxy count \( N \)) (Taylor, 1997, Sec. 12.3, p. 269). Dividing by \( \mathrm{dof} \) allows comparing clusters with different numbers of bins, so that a good fit corresponds to \( \chi^2_{\mathrm{binned}} \approx 1 \).</li>
+<li><b>Why divide by \( E_i \)?</b> Bin counts follow Poisson statistics where the variance equals the expected count (\( \sigma_{\mathrm{counts}}^2 = E_i \)).</li>
 </ul>
                         """).props('role=dialog aria-modal=true aria-label="Chi-Square explanation"')
 
@@ -4786,7 +4753,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 .classes('w-1/2') \
                                 .props('color=purple label-always label-value="0.0%"')
                             dialog_cluster_dm_badge = ui.html(
-                                'DM / M<sub>tot</sub>: <b>0.0%</b>'
+                                'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                             ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-sm font-medium border border-purple-300')
 
                         def evaluate_cluster_dm_status_dialog(e=None):
@@ -4851,7 +4818,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     c_nfw = cluster_state.get('c', 4.0)
 
                                     dialog_cluster_dm_slider.props(f'label-value="{dm_ratio_display * 100:.1f}%"')
-                                    dialog_cluster_dm_badge.set_content(f'DM / M<sub>tot</sub>: <b>{dm_ratio_display * 100:.1f}%</b>')
+                                    dialog_cluster_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_ratio_display * 100:.1f}%</b>')
                                     title_label.set_text(f"3D Mass Distribution: {current_cluster}")
 
                                     n_gas = 1500 if m_gas_global_fixed > 0 else 0
@@ -5020,7 +4987,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             chart_model.update()
 
                             label_stats_obs.set_text(f"σ_obs: {cluster_state['sigma_obs']:.0f} km/s")
-                            label_stats_model.set_text(f"Simulated σ: {sigma_model_current:.0f} km/s | DM: {dm_ratio_display*100:.1f}%")
+                            label_stats_model.set_content(f"Simulated σ: {sigma_model_current:.0f} km/s | M<sub>DM</sub>/M<sub>tot</sub>: {dm_ratio_display*100:.1f}%")
 
                         except Exception as e:
                             print(f"Update Error: {e}")
@@ -5065,7 +5032,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     'yAxis': {'min': -1.0, 'max': 1.0, 'show': False},
                                     'series': [{'type': 'scatter', 'symbolSize': 8, 'itemStyle': {'color': 'green', 'opacity': 0.8}, 'data': [], 'animation': False}]
                                 }).classes('w-full h-64')
-                                label_stats_model = ui.label('').classes('text-sm font-bold text-green-700')
+                                label_stats_model = ui.html('').classes('text-sm font-bold text-green-700')
                         
                         aria_button("close",'close',on_click=lambda:[sim_dialog.close(), sim_timer.deactivate()]).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                 
@@ -5338,8 +5305,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ax.set_xlim(0, x_max_chi_fallback)
                                     ax.set_ylim(0, 10.0)
                                     
-                                ax.set_xlabel(r" $M_{DM}/M_{tot}$")
-                                ax.set_ylabel(r"χ²/dof", fontsize=10)
+                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$")
+                                ax.set_ylabel(r"$\chi^2_{\mathrm{binned}}$", fontsize=10)
                                 ax.grid(True, alpha=0.3)
                                 
                                 handles, labels = ax.get_legend_handles_labels()
@@ -5432,9 +5399,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 elif xmin >= 1.0:
                                     cluster_state['chi2_slider_result'] = "Invalid Result: Ratio cannot exceed 100%!"
                                 elif ymin < 0:
-                                    cluster_state['chi2_slider_result'] = f"Invalid Fit: χ² min < 0 (≈ {ymin:.2f})"
+                                    cluster_state['chi2_slider_result'] = rf"Invalid Fit: $\chi^2_{{\mathrm{{binned,min}}}}<0$ (≈ {ymin:.2f})"
                                 else:
-                                    cluster_state['chi2_slider_result'] = f"Best Fit: DM/Tot ≈ {xmin*100:.1f}%, χ²_min ≈ {ymin:.2f}"
+                                    cluster_state['chi2_slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {xmin*100:.1f}\%$, $\chi^2_{{\mathrm{{binned,min}}}} \approx {ymin:.2f}$"
                             else:
                                 cluster_state['chi2_slider_result'] = "Invalid shape. Select 3 points that surround the minimum!"
                         else:
@@ -5458,7 +5425,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 ui.label("Move the slider to add dark matter to the simulated velocity distribution in the cluster") \
                                     .props('id=dm_slider_label')
                                 cluster_dm_badge = ui.html(
-                                    'DM / M<sub>tot</sub>: <b>0.0%</b>'
+                                    'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                                 ).classes('px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-sm font-medium border border-blue-300')
 
                             dm_slider = aria_slider(
@@ -5731,7 +5698,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                             # 5. Aggiornamento etichetta slider, pannello informativo e immagine
                             dm_slider.props(f'label-value="{dm_ratio_display * 100:.1f}%"')
-                            cluster_dm_badge.set_content(f'DM / M<sub>tot</sub>: <b>{dm_ratio_display * 100:.1f}%</b>')
+                            cluster_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_ratio_display * 100:.1f}%</b>')
 
                             select_name = cluster_state.get("select", "Abell1656(Coma).csv")
                             clean_name = clean_dataset_name(select_name)
@@ -6327,7 +6294,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
         <ul class="list-disc pl-5 space-y-1">
 
-            <li><b>1 kpc</b> = 3.086 &times; 10<sup>16</sup> m = 3.26 &times; 10&sup3; light-years</li>
+            <li><b>1 kpc</b> = 3.086 &times; 10<sup>16</sup> km = 3.26 &times; 10&sup3; light-years</li>
 
             <li><b>1 pc</b> = 3.086 &times; 10<sup>13</sup> km = 3.26 light-years</li>
 
@@ -6622,7 +6589,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         df_res = pd.DataFrame(results_data)
                                         fig = px.scatter(df_res, x="M_tot", y="Perc_DM", hover_name="Cluster",
                                                          log_x=True, color_discrete_sequence=['forestgreen'],
-                                                         labels={"M_tot": "Total Mass (M_sun)", "Perc_DM": "Dark Matter Fraction (%)"},
+                                                         labels={"M_tot": "Total Mass (M<sub>☉</sub>)", "Perc_DM": "M<sub>DM</sub> / M<sub>tot</sub> (%)"},
                                                          title="Clusters: Dark Matter Fraction vs Total Mass")
                                         fig.update_traces(marker=dict(size=12, line=dict(width=1, color='black')), opacity=0.8)
                                         ui.plotly(fig).classes('w-full max-w-4xl h-96')
