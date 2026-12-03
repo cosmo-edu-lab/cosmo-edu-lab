@@ -48,7 +48,7 @@ You can run both notebooks directly in your browser using **Google Colab** in tw
 
 ### Method B — Using Google Drive (Persistent Setup)
 
-1. Download the repository (see **Downloading the Files** below) and upload the `datasets` folder to your Google Drive, for example inside:
+1. Download the repository (see **Downloading the Files** below) and upload the contents of the `datasets/ folder` to your Google Drive, for example inside:
    ```text
    MyDrive/Cosmo-Edu-Lab/dataset/
    ```
@@ -59,7 +59,7 @@ You can run both notebooks directly in your browser using **Google Colab** in tw
    from google.colab import drive
    drive.mount('/content/drive')
    ```
-4. In **Step 0**, verify that `BASE_DIR` matches your exact Google Drive path:
+4. In **Step 0**, verify that `BASE_DIR` matches your exact Google Drive path (the path below is only an example; replace it with your own Google Drive path):
    ```python
    BASE_DIR = "/content/drive/MyDrive/Cosmo-Edu-Lab/dataset"
    ```
@@ -111,7 +111,7 @@ pip install numpy pandas scipy matplotlib plotly pillow jupyter
 
 ### `Clusters.ipynb`
 * **Input files:** `Abell1656(Coma).csv` and `cluster_data_tot/Abell*.txt`.
-* **Workflow:** applies the two-stage velocity membership filter ($\pm 6000\ \text{km s}^{-1}$ peak window + iterative $3\sigma_{\text{MAD}}$ clipping), estimates $(M_{200}, R_{200})$ via the Virial Theorem, computes stellar and intracluster gas masses, and evaluates reduced Pearson's $\chi^2_\nu$ with $100\times$ Monte Carlo oversampling and adjacent super-bin pooling ($E_i \ge 1$).
+* **Workflow:** applies the two-stage velocity membership filter ($\pm 6000\ \text{km s}^{-1}$ peak window + iterative $3\sigma_{\text{MAD}}$ clipping), estimates $(M_{200}, R_{200})$ via the Virial Theorem, computes stellar and intracluster gas masses, and evaluates Pearson's reduced $\chi^2_\nu$ via exact analytical Gaussian bin integration with adjacent super-bin pooling ($E_k \ge 1$).
 * **Generated outputs (`cluster_plots_output/`):** individual peculiar velocity distributions (`*_plot.png`), the 31-cluster summary grid (`FINAL_Cluster_Grid.png`), static and interactive $\%M_{\text{DM}}$ vs. $M_{200}$ scatter plots (`.png` and `.html`), and Supplementary Material Table S2 (`clusters_mass_budget_table.tex`).
 
 ---
