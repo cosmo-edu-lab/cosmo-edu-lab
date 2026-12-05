@@ -22,6 +22,7 @@ from fractions import Fraction
 from math import isfinite
 import plotly.graph_objects as go
 from scipy.stats import gaussian_kde, norm
+from scipy.constants import c as c_si
 from scipy.interpolate import interp1d
 from scipy.integrate import cumulative_trapezoid, quad
 from scipy.optimize import curve_fit, fsolve, brentq, minimize_scalar
@@ -126,7 +127,7 @@ def create_page():
 #constants
     rho_crit = 1.479e2
     G_grav = 4.30091e-6   
-    c_light = 3e5         
+    c_light = c_si / 1000.0  # 299792.458 km/s (SI exact)        
     M_sun_r = 4.67  
 
     #function for galaxy
@@ -6247,7 +6248,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
             <li><b>G</b> = 4.30091 &times; 10<sup>-6</sup> kpc&middot;(km/s)&sup2;&middot;M<sub>&odot;</sub><sup>-1</sup></li>
 
-            <li><b>c</b> = 3 &times; 10<sup>5</sup> km/s (Speed of light)</li>
+            <li><b>c</b> = 2.9979 &times; 10<sup>5</sup> km/s (Speed of light)</li>
 
             <li><b>U</b> = Gravitational potential energy  [km&sup2;/s&sup2;]</li>
 
