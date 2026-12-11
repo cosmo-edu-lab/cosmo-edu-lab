@@ -724,7 +724,66 @@ mjx-container[display="true"] > svg {
     color: #0f172a !important;
     font-weight: 600 !important;
 }
+.plot-card-3d {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-bottom: 4px solid #cbd5e1; /* effetto spessore 3D */
+    box-shadow:
+        0 14px 28px -6px rgba(0, 0, 0, 0.55),
+        0 6px 12px -4px rgba(0, 0, 0, 0.35),
+        0 0 18px rgba(59, 130, 246, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
 
+.plot-card-3d:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        0 20px 34px -6px rgba(0, 0, 0, 0.65),
+        0 8px 16px -4px rgba(0, 0, 0, 0.40),
+        0 0 24px rgba(59, 130, 246, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.plot-card-3d > div {
+    width: 100%;
+}
+
+.plot-card-3d img,
+.plot-card-3d svg {
+    width: 100% !important;
+    height: auto !important;
+    display: block;
+    border-radius: 12px;
+}
+.planet-card-3d {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: #e5f3ff;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid #bfdbfe;
+    border-bottom: 4px solid #93c5fd; /* spessore 3D coordinato al blu */
+    box-shadow:
+        0 14px 28px -6px rgba(0, 0, 0, 0.55),
+        0 6px 12px -4px rgba(0, 0, 0, 0.35),
+        0 0 18px rgba(59, 130, 246, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.planet-card-3d:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        0 20px 34px -6px rgba(0, 0, 0, 0.65),
+        0 8px 16px -4px rgba(0, 0, 0, 0.40),
+        0 0 24px rgba(59, 130, 246, 0.35),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+}
     </style>
     """)
         
@@ -1353,31 +1412,67 @@ mjx-container[display="true"] > svg {
                         row = df.loc[df['Celestial_Body'] == selected_planet].iloc[0]
                         a_sel = float(row['SemiMajorAxis(km)'])
                         v_sel = float(row['Velocity(km/s)'])
+                        sel_color = planet_colors[selected_planet]
 
-                    
                         a_all = df.loc[(df['SemiMajorAxis(km)'] > 0) & (df['Velocity(km/s)'] > 0), 'SemiMajorAxis(km)'].values
                         a_min = a_all.min() * 0.6 if len(a_all) > 0 else 1e7
                         a_max = a_all.max() * 1.4 if len(a_all) > 0 else 1e9
                         a_range = np.logspace(np.log10(a_min), np.log10(a_max), 400)
                         v_kep_range = np.sqrt(G * M_sun / a_range)
 
-                        with ui.pyplot(figsize=(8, 4), close=True, clear=True) as p:
+                        with ui.pyplot(figsize=(8, 4), close=True, clear=True).classes('w-full') as p:
                             component = p
-                            plt.plot(a_range / 1e6, v_kep_range, '--', color='gray', lw=0.8,
-                                    label=r'Keplerian: $v(a)=\sqrt{\dfrac{GM_\odot}{a}}$')
-                            
+                            plt.plot(
+                                a_range / 1e6, v_kep_range, '--', color='#334155', lw=1.6, alpha=0.85,
+                                label=r'Keplerian: $v(a)=\sqrt{\dfrac{GM_\odot}{a}}$', zorder=2
+                            )
+
+                            # Pianeti non selezionati (attenuati)
                             for pnm in planets:
+                                if pnm == selected_planet:
+                                    continue
                                 pa = float(df.loc[df['Celestial_Body'] == pnm, 'SemiMajorAxis(km)'].iloc[0])
                                 pv = float(df.loc[df['Celestial_Body'] == pnm, 'Velocity(km/s)'].iloc[0])
-                                plt.scatter(pa / 1e6, pv, color=planet_colors[pnm], s=10, zorder=5)
-                                plt.text(pa / 1e6 * 1.03, pv * 1.03, pnm, fontsize=10, color=planet_colors[pnm])
-                                
-                            plt.scatter(a_sel / 1e6, v_sel, edgecolors='k', linewidths=0.8, facecolors='none', s=15, zorder=6)
-                            plt.xlabel("Semi-major axis (10^6 km)",fontsize=10)
-                            plt.ylabel("Velocity (km/s)",fontsize=10)
-                            plt.title("Keplerian Velocity Curve",fontsize=12, fontweight='bold')
-                            plt.legend(fontsize=10)
-                            plt.grid(True,alpha=0.1)
+                                plt.scatter(pa / 1e6, pv, color=planet_colors[pnm], s=28, alpha=0.95, zorder=5)
+                                plt.text(pa / 1e6 * 1.03, pv * 1.03, pnm, fontsize=9, color=planet_colors[pnm], alpha=0.95)
+                            # Pianeta selezionato: doppio anello + marcatore pieno
+                            plt.scatter(
+                                a_sel / 1e6, v_sel, s=240, facecolors='none',
+                                edgecolors=sel_color, linewidths=2.2, alpha=0.85, zorder=7
+                            )
+                            plt.scatter(
+                                a_sel / 1e6, v_sel, s=85, color=sel_color,
+                                edgecolors='black', linewidths=1.5, zorder=8,
+                                label=f'Selected: {selected_planet}'
+                            )
+
+                            # Linee tratteggiate verso gli assi senza alterare i limiti automatici
+                            x_left, x_right = plt.xlim()
+                            y_bottom, y_top = plt.ylim()
+                            plt.hlines(v_sel, xmin=x_left, xmax=a_sel / 1e6, colors=sel_color, linestyles=':', lw=1.5, alpha=0.85, zorder=4)
+                            plt.vlines(a_sel / 1e6, ymin=y_bottom, ymax=v_sel, colors=sel_color, linestyles=':', lw=1.5, alpha=0.85, zorder=4)
+                            plt.xlim(x_left, x_right)
+                            plt.ylim(y_bottom, y_top)
+
+                            # Etichetta in evidenza con freccia
+                            plt.annotate(
+                                f'{selected_planet} ({v_sel:.1f} km/s)',
+                                xy=(a_sel / 1e6, v_sel),
+                                xytext=(18, 12),
+                                textcoords='offset points',
+                                fontsize=10,
+                                fontweight='bold',
+                                color='#0f172a',
+                                bbox=dict(boxstyle='round,pad=0.3', facecolor='#fef9c3', edgecolor=sel_color, lw=1.5),
+                                arrowprops=dict(arrowstyle='->', color=sel_color, lw=1.4),
+                                zorder=9
+                            )
+
+                            plt.xlabel(r"Semi-major axis ($10^6$ km)", fontsize=10)
+                            plt.ylabel("Velocity (km/s)", fontsize=10)
+                            plt.title("Keplerian Velocity Curve", fontsize=12, fontweight='bold')
+                            plt.legend(fontsize=9.5, loc='upper right')
+                            plt.grid(True, alpha=0.15)
                             plt.xticks(fontsize=10)
                             plt.yticks(fontsize=10)
                             plt.tight_layout(pad=0.3)
@@ -1476,10 +1571,8 @@ mjx-container[display="true"] > svg {
                         bg_color = "#e5f3ff"
                         border_color = "#c1e0ff"
                         title_color = "#1a5f9e"
-                        html = f"""
-                        <div style='display:flex; gap:16px; align-items:center;
-                                    background:{bg_color}; border:1px solid {border_color};
-                                    padding:14px; border-radius:12px;'>
+                        html = """
+                        <div class='planet-card-3d'>
                         <div style='flex:0 0 180px;'>
                         """
 
@@ -1523,7 +1616,7 @@ mjx-container[display="true"] > svg {
                         """
 
                 
-                        ui.html(html).props('role=region tabindex=0 aria-label="Planet information panel"')
+                        ui.html(html).classes('w-full').props('role=region tabindex=0 aria-label="Planet information panel"')
 
                     def open_kepler_info_dialog():
                         with ui.dialog() as comp_kepler_dialog, ui.card().classes('p-0 w-full min-w-[1000px] max-w-[95vw] h-[85vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="kepler-title"'):
@@ -1676,18 +1769,19 @@ mjx-container[display="true"] > svg {
                                             paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                                             legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01)
                                         )
-                                        ui.plotly(fig).classes('w-full h-[550px] rounded-lg shadow-lg')
+                                        ui.plotly(fig).classes('w-full h-[550px] rounded-2xl overflow-hidden shadow-2xl border border-slate-700 border-b-4 border-b-slate-600')
                                     render_solar_system_3d()
 
                                 # --- COLONNA DESTRA: Box Pianeta + Plot Velocità ---
+                                # --- COLONNA DESTRA: Box Pianeta + Plot Velocità ---
                                 with ui.column().classes('flex-1 min-w-[350px] max-w-[600px] items-center shrink-0 gap-4'):
                                     info_panel(selector.value)
-                                    plot_velocity(selector.value).classes('max-w-full')
+                                    with ui.column().classes('w-full gap-0 plot-card-3d'):
+                                        plot_velocity(selector.value)
                                     
                                     with ui.row().classes('w-full justify-center items-center gap-4 mt-2'):
                                         aria_button("Activity: Kepler", "Instructions for Kepler velocity plot", on_click=lambda: instr_kepler_phase1.open()).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
                                         aria_button("Dataset", "Info Kepler planets dataset", on_click=safe_click(lambda: [data_kepler.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
-                                
                         selector.on('update:model-value', lambda e: (
                             plot_velocity.refresh(selector.value),
                             info_panel.refresh(selector.value)
@@ -1969,8 +2063,8 @@ mjx-container[display="true"] > svg {
 
 
                    
-                    with ui.dialog() as galaxy_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('p-6 overflow-hidden flex flex-col bg-white').props('aria-label="3D Galaxy Model" role=dialog'):
-                        
+                   
+                    with ui.dialog() as galaxy_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('p-4 overflow-hidden flex flex-col no-wrap gap-1 bg-white').props('aria-label="3D Galaxy Model" role=dialog'):   
                         with ui.row().classes('w-full justify-between items-center mb-1 shrink-0'):
                             ui.label("Galaxy structure and mass distribution").classes("text-2xl font-bold text-slate-800")
                             with ui.row().classes('gap-4'):
@@ -1980,7 +2074,7 @@ mjx-container[display="true"] > svg {
                       
                         dialog_status_label = ui.label("").classes("text-xl font-bold text-center w-full my-1")
                         
-                        with ui.row().classes('w-full items-center justify-center gap-4 mt-1 mb-4 shrink-0 bg-slate-50 pt-8 pb-4 px-4 rounded-xl shadow-inner border border-slate-200'):
+                        with ui.row().classes('w-full items-center justify-center gap-4 mt-0 mb-1 shrink-0 bg-slate-50 pt-7 pb-2 px-4 rounded-xl shadow-inner border border-slate-200'):
                             ui.label("Add Dark Matter:").classes("font-bold text-lg text-slate-800")
                             dialog_dm_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
                                 .classes('w-1/2') \
@@ -2015,19 +2109,20 @@ mjx-container[display="true"] > svg {
                             dialog_status_label.set_text(msg)
                             dialog_status_label.classes(replace=f"text-xl font-bold text-center w-full my-1 {color_class}")
 
-                        plot_3d_container = ui.column().classes('w-full flex-1 items-center justify-center overflow-hidden')
+                        plot_3d_container = ui.column().classes('w-full flex-1 min-h-0 no-wrap items-center overflow-hidden p-1 gap-1')
 
                         @ui.refreshable
                         def render_3d_mass_plot():
                             plot_3d_container.clear()
                             with plot_3d_container:
-                                title_label = ui.label("").classes("text-xl font-bold text-slate-800 mb-2 mt-8 text-center w-full z-10")
+                                title_label = ui.label("").classes("text-lg font-bold text-slate-800 shrink-0 text-center w-full")
                                 fig = go.Figure()
-                                
+
                                 custom_colorbar = dict(
-                                    title=dict(text="Velocity<br>(km/s)", font=dict(color='black', size=12), side='top'),
-                                    tickfont=dict(color='black', size=11), x=-0.12, thickness=15
+                                    title=dict(text="Velocity<br>(km/s)", font=dict(color='white', size=12), side='top'),
+                                    tickfont=dict(color='white', size=11), x=-0.02, xanchor='right', thickness=15
                                 )
+
                                 r_max_plot = 10.0 
 
                                 if gal_state.get('DATA_LOADED') and len(gal_state.get('r_ngc', [])) > 0:
@@ -2124,15 +2219,16 @@ mjx-container[display="true"] > svg {
                                     fig.add_trace(go.Scatter3d(x=[0], y=[0], z=[0], mode='markers', marker=dict(color='rgba(0,0,0,0)')))
 
                                 fig.update_layout(
-                                    scene=dict(xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), bgcolor='rgb(15, 23, 42)', aspectmode='cube'),
-                                    margin=dict(l=0, r=0, b=0, t=10), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                                    legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01),
-                                    autosize=False, width=1050, height=520
-                                )
-                                
-                                global my_galaxy_3d_plot
-                                my_galaxy_3d_plot = ui.plotly(fig).style('width: 1050px; height: 520px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);')
+    scene=dict(xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), bgcolor='rgb(15, 23, 42)', aspectmode='cube'),
+    margin=dict(l=85, r=10, b=10, t=10), paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgba(0,0,0,0)',
+    legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01),
+    autosize=True
+)
 
+                                global my_galaxy_3d_plot
+                                my_galaxy_3d_plot = ui.plotly(fig).classes(
+                                    'w-full flex-1 min-h-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-700 border-b-4 border-b-slate-600'
+                                )
                         render_3d_mass_plot()
                         
                         # Aggiornamento in tempo reale mentre scorri lo slider!
@@ -2668,7 +2764,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         chi2_plot_container.clear()
                         plt.close()
                         with chi2_plot_container:
-                            with ui.pyplot(figsize=(6,4), close=False,clear=True):
+                            with ui.pyplot(figsize=(6, 5.2), close=False, clear=True).classes('w-full'):
                                 ax = plt.gca()
                                 all_xs = []
                                 all_ys = []
@@ -2871,7 +2967,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         )
 
                         # Grafico Plotly ingrandito (creato una sola volta per preservare lo zoom)
-                        chi2_lab_plot = ui.plotly(go.Figure()).classes('w-full flex-1')
+                        chi2_lab_plot = ui.plotly(go.Figure()).classes(
+    'w-full flex-1 rounded-2xl overflow-hidden shadow-xl border border-slate-200 border-b-4 border-b-slate-300 bg-white'
+)
 
                     # Sincronizzazione bidirezionale con alpha_slider (e di conseguenza con dialog_dm_slider)
                     alpha_slider.bind_value(chi2_lab_slider, 'value')
@@ -3034,7 +3132,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     with ui.row().classes('w-full items-stretch justify-between no-wrap gap-2 px-2'):
                     
                       
-                        with ui.column().classes('w-[260px] flex-shrink-0 p-2 bg-blue-50 rounded-lg border border-blue-200 shadow-sm flex flex-col justify-between overflow-hidden'):
+                        with ui.column().classes('w-[260px] flex-shrink-0 p-2 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
                                 
                                
                             with ui.column().classes('w-full gap-1 p-0 m-0'):
@@ -3072,7 +3170,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
             
                         with ui.column().classes('w-full justify-between items-center'):
-                            plot_container = ui.column().classes('w-full')
+                            plot_container = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                             with ui.row().classes('w-full justify-center mt-2'):
                                 
                                 aria_button("Activity: Galaxy", "Instruction for plot galaxy panel", on_click=safe_click(lambda: [instr_combined_galaxy.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
@@ -3082,7 +3180,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     
                     
                         with ui.column().classes('w-full justify-between items-center'):
-                            mass_plot_container = ui.column().classes("w-full")
+                            mass_plot_container = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                             with ui.row().classes("w-full justify-center mt-2"):
                                 ui.html('''
         <style>
@@ -3161,7 +3259,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                 
                            
                         with ui.column().classes('w-full justify-between items-center'):
-                            chi2_plot_container = ui.column().classes('w-full')
+                            chi2_plot_container = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                             with ui.row().classes("w-full justify-center mt-2"):
                                 aria_button("χ²", "Open zoomed plot with vertical distance lines and point chi-squared", on_click=open_chi2_lab_dialog) \
     .classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-1 px-2 rounded") \
@@ -3251,7 +3349,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             with plot_container:
                                 plot_container.clear()
                                 plt.close() 
-                                with ui.pyplot(figsize=(6, 4), close=False, clear=True):
+                                with ui.pyplot(figsize=(6, 5.2), close=False, clear=True).classes('w-full'):
                                     ax = plt.gca()
                                     plt.plot(r_ngc, v_baryonic, color='red', linewidth=3.5, alpha=0.8, zorder=2,label=f'Keplerian velocity ')
                                     plt.plot(r_ngc, v_total_curve, color='green',linewidth=2.0,alpha=0.95, zorder=3,  label="Simulated velocity" )
@@ -3317,7 +3415,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             with mass_plot_container:
                                 mass_plot_container.clear()
                                 plt.close()
-                                with ui.pyplot(figsize=(6, 4), close=False,clear=True):
+                                with ui.pyplot(figsize=(6, 5.2), close=False,clear=True).classes('w-full'):
                                     ax = plt.gca()
                                     ax.yaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
                                     ax.ticklabel_format(style='sci', axis='y', scilimits=(0,0))
@@ -4738,7 +4836,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         """)
                         aria_button("Close", "close", on_click=cluster_3d_info_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded mt-2")
 
-                    with ui.dialog() as cluster_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('p-6 overflow-hidden flex flex-col bg-white').props('aria-label="3D Cluster Model" role=dialog'):
+                    with ui.dialog() as cluster_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('p-4 overflow-hidden flex flex-col no-wrap gap-1 bg-white').props('aria-label="3D Cluster Model" role=dialog'):
                         
                         with ui.row().classes('w-full justify-between items-center mb-1 shrink-0'):
                             ui.label("Cluster structure and mass distribution").classes("text-2xl font-bold text-slate-800")
@@ -4748,7 +4846,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         dialog_status_label_cluster = ui.label("").classes("text-xl font-bold text-center w-full my-1")
                         
-                        with ui.row().classes('w-full items-center justify-center gap-4 mt-1 mb-4 shrink-0 bg-slate-50 pt-8 pb-4 px-4 rounded-xl shadow-inner border border-slate-200'):
+                        with ui.row().classes('w-full items-center justify-center gap-4 mt-0 mb-1 shrink-0 bg-slate-50 pt-7 pb-2 px-4 rounded-xl shadow-inner border border-slate-200'):
                             ui.label("Add Dark Matter:").classes("font-bold text-lg text-slate-800")
                             dialog_cluster_dm_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
                                 .classes('w-1/2') \
@@ -4786,18 +4884,17 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             except Exception as ex:
                                 print(f"Error in cluster evaluate: {ex}")
 
-                        plot_3d_cluster_container = ui.column().classes('w-full flex-1 items-center justify-center overflow-hidden')
-
+                        plot_3d_cluster_container = ui.column().classes('w-full flex-1 min-h-0 no-wrap items-center overflow-hidden p-1 gap-1')
                         @ui.refreshable
                         def render_3d_cluster_plot():
                             plot_3d_cluster_container.clear()
                             with plot_3d_cluster_container:
-                                title_label = ui.label("").classes("text-xl font-bold text-slate-800 mb-2 mt-8 text-center w-full z-10")
+                                title_label = ui.label("").classes("text-lg font-bold text-slate-800 shrink-0 text-center w-full")
                                 fig = go.Figure()
 
                                 custom_colorbar = dict(
-                                    title=dict(text="Velocity<br>Dispersion<br>(km/s)", font=dict(color='black', size=12), side='top'),
-                                    tickfont=dict(color='black', size=11), x=-0.12, thickness=15
+                                    title=dict(text="Velocity<br>Dispersion<br>(km/s)", font=dict(color='white', size=12), side='top'),
+                                    tickfont=dict(color='white', size=11), x=-0.02, xanchor='right', thickness=15
                                 )
                                 r_max_plot = 2000.0
 
@@ -4911,14 +5008,16 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     fig.add_trace(go.Scatter3d(x=[0], y=[0], z=[0], mode='markers', marker=dict(color='rgba(0,0,0,0)')))
 
                                 fig.update_layout(
-                                    scene=dict(xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), bgcolor='rgb(15, 23, 42)', aspectmode='cube'),
-                                    margin=dict(l=0, r=0, b=0, t=10), paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                                    legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01),
-                                    autosize=False, width=1050, height=520
-                                )
+    scene=dict(xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), bgcolor='rgb(15, 23, 42)', aspectmode='cube'),
+    margin=dict(l=85, r=10, b=10, t=10), paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgba(0,0,0,0)',
+    legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01),
+    autosize=True
+)
 
                                 global my_cluster_3d_plot
-                                my_cluster_3d_plot = ui.plotly(fig).style('width: 1050px; height: 520px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);')
+                                my_cluster_3d_plot = ui.plotly(fig).classes(
+                                    'w-full flex-1 min-h-0 rounded-2xl overflow-hidden shadow-2xl border border-slate-700 border-b-4 border-b-slate-600'
+                                )
                         render_3d_cluster_plot()
                         dialog_cluster_dm_slider.on('change', lambda e: [evaluate_cluster_dm_status_dialog(), render_3d_cluster_plot.refresh()])
                     
@@ -5245,7 +5344,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         cluster_chi2_plot_container.clear()
                         plt.close()
                         with cluster_chi2_plot_container:
-                            with ui.pyplot(figsize=(6, 4), close=False, clear=True):
+                            with ui.pyplot(figsize=(6, 5.2), close=False, clear=True).classes('w-full'):
                                 ax = plt.gca()
                                 chi2_points = cluster_state['chi2_points']
                                 all_xs = []
@@ -5441,7 +5540,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         with ui.row().classes('w-full items-stretch justify-between no-wrap gap-2 px-2'):
                     
                       
-                            with ui.column().classes('w-[300px] flex-shrink-0 p-2 bg-blue-50 rounded-lg border border-blue-200 shadow-sm flex flex-col justify-between overflow-hidden'):
+                            with ui.column().classes('w-[300px] flex-shrink-0 p-2 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
                             
                                 with ui.column().classes('w-full gap-1 p-0 m-0'):
                                     cluster_title_label = ui.label("Cluster Info: ---").classes("text-xl font-bold text-blue-800 mb-2 whitespace-nowrap")
@@ -5460,7 +5559,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                   
                                     aria_button("Image & Table", "table", on_click=table_dialog_cluster.open).classes("!bg-blue-500 text-white font-bold py-1 px-4 rounded shadow-md")
                             with ui.column().classes('w-full justify-between items-center'):
-                                plot_container_histo = ui.column().classes('w-full')
+                                plot_container_histo = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                                 with ui.row().classes('w-full justify-center mt-2'):
                                     aria_button(
         "Activity: Cluster ", 
@@ -5476,7 +5575,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     
                                     
                             with ui.column().classes('w-full justify-between items-center'):
-                                plot_container_scatter = ui.column().classes('w-full')
+                                plot_container_scatter = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                                 with ui.row().classes('w-full justify-center mt-2'):
                                     ui.html('''
         <style>
@@ -5556,7 +5655,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 
                                   
                             with ui.column().classes('w-full justify-between items-center'):
-                                cluster_chi2_plot_container = ui.column().classes('w-full')
+                                cluster_chi2_plot_container = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                                 
                           
                                 plot_cluster_chi2_curve() 
@@ -5748,7 +5847,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     with plot_container_histo:
                                         plot_container_histo.clear()
                                         plt.close('all')
-                                        with ui.pyplot(figsize=(6, 4)):
+                                        with ui.pyplot(figsize=(6, 5.2)).classes('w-full'):
                                             ax = plt.gca()
                                             ax.yaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
                                             ax.ticklabel_format(style='sci', axis='y', scilimits=(0, 0))
@@ -5791,7 +5890,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                                     with plot_container_scatter:
                                         plot_container_scatter.clear()
-                                        with ui.pyplot(figsize=(6, 4)):
+                                        with ui.pyplot(figsize=(6, 5.2)).classes('w-full'):
                                             ax = plt.gca()
                                             ax.yaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
                                             ax.ticklabel_format(style='sci', axis='y', scilimits=(0, 0))

@@ -337,14 +337,14 @@ def create_page():
             app.storage.user[tab_key] = 'intro'
             
         with ui.tabs().classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs: 
-            ui.tab('intro', label='Structures of Universe').props('aria-label="Structures of Universe"')
+            ui.tab('intro', label='Structures of the Universe').props('aria-label="Structures of Universe"')
             ui.tab('discovery', label='Discoveries Timeline').props('aria-label="Discoveries Timeline"')
             ui.tab('universe', label='Universe Evolution').props('aria-label="Universe Evolution"')
             ui.tab('instrument', label='Observational Methods').props('aria-label="Observational Instruments and Methods"')
             ui.tab('galaxy', label='Galaxies ').props('aria-label="Galaxy Map"')
             ui.tab('milky_way', label='Milky Way').props('aria-label="Milky Way"')
-            ui.tab('stars', label='Stars ').props('aria-label="Stars Map"')
-            ui.tab('particles', label='Fundamental Particles').props('aria-label="Fundamental Particles"') 
+            ui.tab('stars', label='Stars').props('aria-label="Stars Map"')
+            ui.tab('particles', label='Particles').props('aria-label="Fundamental Particles"') 
             
         
 #functions for observational methods and instruments dialog        
@@ -1246,8 +1246,8 @@ def create_page():
         }
     ''')
                 ranges_data = [
-            (r'$\mathbf{0 \;\text{--}\; 10^3 \, km}$', 
-             r'$\mathit{\approx 0 \, AU \;\mid\; \approx 0 \, pc}$', 
+            (r'$\mathbf{< 10^3 \, km}$', 
+             r'$\mathit{< 10^{-6} \, AU \;\mid\; < 10^{-11} \, pc}$', 
              0, 1e3, "0 - 1000 km"),
 
             (r'$\mathbf{10^3 \;\text{--}\; 10^6 \, km}$', 
