@@ -324,7 +324,42 @@ def create_page():
         text-align: right;
         flex-shrink: 0; /* Impedisce al valore di restringersi */
     }
+    .plot-card-3d {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-bottom: 4px solid #cbd5e1; /* effetto spessore 3D */
+    box-shadow:
+        0 14px 28px -6px rgba(0, 0, 0, 0.55),
+        0 6px 12px -4px rgba(0, 0, 0, 0.35),
+        0 0 18px rgba(59, 130, 246, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
 
+.plot-card-3d:hover {
+    transform: translateY(-4px);
+    box-shadow:
+        0 20px 34px -6px rgba(0, 0, 0, 0.65),
+        0 8px 16px -4px rgba(0, 0, 0, 0.40),
+        0 0 24px rgba(59, 130, 246, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.plot-card-3d > div {
+    width: 100%;
+}
+
+.plot-card-3d img,
+.plot-card-3d > svg,
+.plot-card-3d > div:not(.plot-container) > svg {
+    width: 100% !important;
+    height: auto !important;
+    display: block;
+    border-radius: 12px;
+}
     </style>
     """)
 
@@ -856,7 +891,11 @@ def create_page():
                             "text-xl font-bold text-green-400 text-center w-full bg-slate-800 p-2 rounded border border-green-500/50 m-0"
                         ).props('aria-live=polite')
                         
-                        plot_container = ui.column().classes('w-full items-center justify-start p-0 m-0')
+                        plot_container = ui.column().classes(
+    'w-full max-w-[800px] items-center justify-center p-2 '
+    'bg-slate-900/90 rounded-2xl overflow-hidden shadow-2xl '
+    'border border-slate-700 border-b-4 border-b-slate-600'
+)
                 
                     def update_simulation():
                         plot_container.clear()
@@ -2089,45 +2128,45 @@ def create_page():
             fig = go.Figure(data=[edge_trace, node_trace])
 
     
+            x_min_n, x_max_n = (min(node_x), max(node_x)) if node_x else (0.0, 1.0)
+            y_min_n, y_max_n = (min(node_y), max(node_y)) if node_y else (0.0, 1.0)
+            x_pad = max(0.18 * (x_max_n - x_min_n), 0.15)
+            y_pad_bottom = max(0.18 * (y_max_n - y_min_n), 0.15)
+            y_pad_top = max(0.15 * (y_max_n - y_min_n), 0.12)
+
             fig.update_layout(
-            title={
-                    'text': f"<b>{title}</b>",   
-                    'y': 0.95,                  
-                    'x': 0.5,                    
-                    'xanchor': 'center',      
+                title={
+                    'text': f"<b>{title}</b>",
+                    'y': 0.97,
+                    'x': 0.5,
+                    'xanchor': 'center',
                     'yanchor': 'top',
-                    'font': {
-                        'size': 24,              
-                        'color': 'black'         
-                    }
+                    'font': {'size': 24, 'color': 'black'}
                 },
-            title_x=0.5,
-            width=width,  
-            height=height,
-            autosize=True if width is None else False,
-            hovermode='closest',
-           margin=dict(l=20, r=20, t=20, b=20),
-            xaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-            yaxis=dict(showgrid=False, zeroline=False, showticklabels=False),
-            annotations=annotations,
-            hoverlabel=dict(
-            align="left", 
-            bgcolor="white", 
-            bordercolor="black",
-            font=dict(size=12),
-            namelength=-1
-        )
-        )
+                title_x=0.5,
+                width=width,
+                height=height,
+                autosize=True if width is None else False,
+                hovermode='closest',
+                margin=dict(l=20, r=20, t=65, b=35),
+                xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[x_min_n - x_pad, x_max_n + x_pad]),
+                yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, range=[y_min_n - y_pad_bottom, y_max_n + y_pad_top]),
+                annotations=annotations,
+                hoverlabel=dict(
+                    align="left",
+                    bgcolor="white",
+                    bordercolor="black",
+                    font=dict(size=12),
+                    namelength=-1
+                )
+            )
 
-            #plot_width = "100%" if is_process_graph else "600px"
-            #ui.plotly(fig).classes('w-full h-full').style(f"height:{height}px; width: {plot_width}")
             if width is None:
-        
-                ui.plotly(fig).classes('w-full h-full').style(f"height:{height}px;").props('tabindex=0 aria-label="Interactive graph visualization of particles and processes"')
+                with ui.column().classes('w-full shrink-0 plot-card-3d'):
+                    ui.plotly(fig).classes('w-full').style(f"height:{height}px;").props('tabindex=0 aria-label="Interactive graph visualization of particles and processes"')
             else:
-              
-                ui.plotly(fig).style(f"height:{height}px; width: {width}px;").props('tabindex=0 aria-label="Interactive graph visualization of particles and processes"')
-
+                with ui.column().classes('w-fit shrink-0 plot-card-3d'):
+                    ui.plotly(fig).style(f"height:{height}px; width: {width}px;").props('tabindex=0 aria-label="Interactive graph visualization of particles and processes"')
         def _superscript(n: int):
             sup = str(n).replace('-', '⁻')
             sup = sup.translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
@@ -2379,9 +2418,11 @@ def create_page():
             )
 
             if width is None:
-                ui.plotly(fig).classes('w-full').style(f"height:{height}px; width: 100%;").props('tabindex=0 aria-label="Mass distribution of fundamental particles"')
+                with ui.column().classes('w-full shrink-0 plot-card-3d'):
+                    ui.plotly(fig).classes('w-full').style(f"height:{height}px;").props('tabindex=0 aria-label="Mass distribution of fundamental particles"')
             else:
-                ui.plotly(fig).style(f"height:{height}px; width: {width}px;").props('tabindex=0 aria-label="Mass distribution of fundamental particles"')
+                with ui.column().classes('w-fit shrink-0 plot-card-3d'):
+                    ui.plotly(fig).style(f"height:{height}px; width: {width}px;").props('tabindex=0 aria-label="Mass distribution of fundamental particles"')
             #ui.plotly(fig).classes('w-full').style(f"height:{height}px; width: 100%;")
             #ui.plotly(fig).style(f"height:{height}px; width:100%")
         
@@ -2394,14 +2435,11 @@ def create_page():
         def open_comprehensive_particles_dialog():
             with ui.dialog() as comp_particles_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="main-title"'):
                 
-                with ui.column().classes('w-full h-full bg-white'):
-                    
-                 
+                with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                     with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="main-title"'):
                         ui.label('Particles & Cosmology').classes('text-xl font-bold').props('id="main-title" role=heading aria-level=2 tabindex=0')
                         aria_button('Close', 'close', on_click=comp_particles_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
-                    
-                    
+
                     with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
                         t_info = ui.tab('Particles Classification ')
                         t_mass_conv = ui.tab('Mass Conversion')
@@ -2411,11 +2449,9 @@ def create_page():
                         t_hadrons = ui.tab('Hadrons')
                         t_processes = ui.tab('Cosmic Processes')
                         t_mass_plot = ui.tab('Mass Plot')
-                        #t_materials = ui.tab('Supplementary Materials')
 
                         tabs.on_value_change(lambda: ui.run_javascript("setTimeout(() => { if(typeof MathJax !== 'undefined') MathJax.typesetPromise(); }, 100)"))
-                    with ui.tab_panels(tabs, value=t_info).classes('w-full h-full p-6 overflow-y-auto bg-gray-50 text-slate-900'):
-                        
+                    with ui.tab_panels(tabs, value=t_info).classes('w-full flex-1 min-h-0 p-4 overflow-y-auto bg-gray-50 text-slate-900'):
                       
                         with ui.tab_panel(t_info):
                             html_info_box(r"""
@@ -2559,26 +2595,24 @@ def create_page():
         </p>
         """)
 
-                        with ui.tab_panel(t_leptons).classes('flex flex-col items-center'):
-                            plot_particle_graph("Leptons (Fermions)", leptons_nodes, leptons_edges, height=600, width=800)
+                        with ui.tab_panel(t_leptons).classes('flex flex-col items-center overflow-y-auto'):
+                            plot_particle_graph("Leptons (Fermions)", leptons_nodes, leptons_edges, height=520, width=800)
                             
-                        with ui.tab_panel(t_quarks).classes('flex flex-col items-center'):
-                            plot_particle_graph("Quarks (Fermions)", quarks_nodes, quarks_edges, height=600, width=800)
+                        with ui.tab_panel(t_quarks).classes('flex flex-col items-center overflow-y-auto'):
+                            plot_particle_graph("Quarks (Fermions)", quarks_nodes, quarks_edges, height=520, width=800)
                             
-                        with ui.tab_panel(t_bosons).classes('flex flex-col items-center'):
-                            plot_particle_graph("Bosons (Force Carriers & Higgs)", bosons_nodes, bosons_edges, height=600, width=800)
+                        with ui.tab_panel(t_bosons).classes('flex flex-col items-center overflow-y-auto'):
+                            plot_particle_graph("Bosons (Force Carriers & Higgs)", bosons_nodes, bosons_edges, height=520, width=800)
                             
-                        with ui.tab_panel(t_hadrons).classes('flex flex-col items-center'):
-                            plot_particle_graph("Hadrons (Baryons & Mesons)", hadrons_nodes, hadrons_edges, height=600, width=800)
+                        with ui.tab_panel(t_hadrons).classes('flex flex-col items-center overflow-y-auto'):
+                            plot_particle_graph("Hadrons (Baryons & Mesons)", hadrons_nodes, hadrons_edges, height=520, width=800)
 
-                       
-                        with ui.tab_panel(t_processes).classes('flex flex-col items-center'):
-                            plot_particle_graph("Cosmological Processes ", processes_nodes, processes_edges, is_process_graph=True, height=700 , width=500)
+                        with ui.tab_panel(t_processes).classes('flex flex-col items-center overflow-y-auto'):
+                            plot_particle_graph("Cosmological Processes", processes_nodes, processes_edges, is_process_graph=True, height=650, width=560)
 
-                        with ui.tab_panel(t_mass_plot).classes('flex flex-col items-center overflow-x-auto'):
-                            
+                        with ui.tab_panel(t_mass_plot).classes('flex flex-col items-center overflow-auto'):
                             mass_container = ui.column().classes('w-full items-center justify-center')
-                            plot_mass_strip(mass_container, height=400, width=1000)
+                            plot_mass_strip(mass_container, height=420, width=1000)
 
                       
                        # with ui.tab_panel(t_materials).classes('flex flex-col items-center justify-center h-full'):
@@ -4038,8 +4072,8 @@ namelength=-1,
             )
 
             #ui.plotly(fig).style(f"height:{height}px; width:600px")
-            ui.plotly(fig).classes('w-full').style(f"height:{height}px").props('tabindex=0 aria-label="Stellar evolution graph with nodes and edges"')
-
+            with ui.column().classes('w-fit shrink-0 plot-card-3d'):
+                ui.plotly(fig).style(f"height:{height}px; width:{width}px;").props('tabindex=0 aria-label="Stellar evolution graph with nodes and edges"')
 
 
 
@@ -4312,8 +4346,8 @@ namelength=-1,
                     
 
                     )
-                    plot = ui.plotly(fig).props('tabindex=0 aria-label="Interactive Hertzsprung-Russell diagram of Gaia star dataset"')
-
+                    with ui.column().classes('w-full shrink-0 plot-card-3d'):
+                        plot = ui.plotly(fig).classes('w-full').props('tabindex=0 aria-label="Interactive Hertzsprung-Russell diagram of Gaia star dataset"')
 
                     plot.on('plotly_click', lambda e: show_star_dialog(df, e.args['points'][0]['pointIndex']))
                 
@@ -4325,27 +4359,24 @@ namelength=-1,
               
                 @ui.refreshable
                 def render_gif():
-                    ui.html(f'<img src="/images/hr_diagram_evolution.gif?t={time.time()}" alt="Star evolution HR diagram" class="w-full max-w-[800px] h-auto rounded-lg shadow-lg border border-gray-300 mx-auto block">')
+                    ui.html(f'<img src="/images/hr_diagram_evolution.gif?t={time.time()}" alt="Star evolution HR diagram" class="w-full max-w-[800px] h-auto rounded-2xl shadow-xl border border-slate-200 border-b-4 border-b-slate-300 mx-auto block">')
 
                 def open_stellar_info_dialog():
                     render_gif.refresh()
                     
                     with ui.dialog() as comp_stellar_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="stellar-title"'):
                         
-                        with ui.column().classes('w-full h-full bg-white'):
-                            
+                        with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                             with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="stellar-title"'):
                                 ui.label('Stellar Evolution').classes('text-xl font-bold').props('id="stellar-title" role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=comp_stellar_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
-                            
+
                             with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
                                 t_hr = ui.tab('H-R Diagram Info')
                                 t_graph = ui.tab('Evolution Graph')
                                 t_gif = ui.tab('H-R Animation')
-                              
 
-                            with ui.tab_panels(tabs, value=t_hr).classes('w-full h-full p-6 overflow-y-auto bg-gray-50 text-slate-900'):
-                                
+                            with ui.tab_panels(tabs, value=t_hr).classes('w-full flex-1 min-h-0 p-6 overflow-y-auto bg-gray-50 text-slate-900'):
                                 with ui.tab_panel(t_hr):
                                     html_info_box(r"""
                                         <h3>Hertzsprung–Russell (H–R) Diagram</h3>
@@ -4365,8 +4396,8 @@ namelength=-1,
                                         </ul>
                                     """)
                                     with ui.row().classes('w-full justify-center gap-6 mt-6'):
-                                        aria_image('/images/H-R_ESO.png', "Image of Hertzsprung–Russell diagram").classes('w-full max-w-[500px] h-auto rounded-lg shadow-lg border border-gray-300')
-                                        aria_image('/images/Life-Cycle-of-a-Star.png', "Image of life-cycle of a star").classes('w-full max-w-[500px] h-auto rounded-lg shadow-lg border border-gray-300')
+                                        aria_image('/images/H-R_ESO.png', "Image of Hertzsprung–Russell diagram").classes('w-full max-w-[500px] h-auto rounded-2xl shadow-xl border border-slate-200 border-b-4 border-b-slate-300')
+                                        aria_image('/images/Life-Cycle-of-a-Star.png', "Image of life-cycle of a star").classes('w-full max-w-[500px] h-auto rounded-2xl shadow-xl border border-slate-200 border-b-4 border-b-slate-300')
 
                                 with ui.tab_panel(t_graph).classes('flex flex-col items-center justify-start'):
                                    
@@ -5073,8 +5104,8 @@ namelength=-1,
             fig2.update_yaxes(autorange='reversed')
             
             
-            plot1 = ui.plotly(fig1).classes("w-full").props('tabindex=0 aria-label="Color vs Concentration scatter plot of SDSS galaxy morphology classification"')
-            
+            with ui.column().classes('w-full shrink-0 plot-card-3d'):
+                plot1 = ui.plotly(fig1).classes("w-full").props('tabindex=0 aria-label="Color vs Concentration scatter plot of SDSS galaxy morphology classification"')
             #plot2 = ui.plotly(fig2).classes("w-full")  
 
 
@@ -5248,9 +5279,10 @@ namelength=-1,
                 def render_map_gif():
                     ui.html(f'<img src="/images/sdss_distribution_z.gif?t={time.time()}" alt="Distribution of galaxies" class="w-full h-auto block m-0 p-0 rounded-lg">')
 
+               
                 @ui.refreshable
                 def render_morpho_gif():
-                    ui.html(f'<img src="/images/galaxy_evolution.gif?t={time.time()}" alt="Plot concentration vs color u-r" class="w-full max-w-[800px] h-auto block m-0 p-0 border-none mx-auto">')
+                    ui.html(f'<img src="/images/galaxy_evolution.gif?t={time.time()}" alt="Plot concentration vs color u-r" class="w-full max-w-[800px] h-auto block m-0 p-0 rounded-2xl shadow-xl border border-slate-200 border-b-4 border-b-slate-300 mx-auto">')
                 def open_galaxy_info_dialog():
                  
                     render_map_gif.refresh()
@@ -5261,7 +5293,7 @@ namelength=-1,
                         
                     with ui.dialog() as comp_galaxy_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="galaxy-title"'):
                         
-                        with ui.column().classes('w-full h-full bg-white'):
+                        with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                             
                             
                             with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="galaxy-title"'):
@@ -5280,8 +5312,7 @@ namelength=-1,
                              
 
                            
-                            with ui.tab_panels(tabs, value=t_morpho).classes('w-full h-full p-6 overflow-y-auto bg-gray-50 text-slate-900'):
-                                
+                            with ui.tab_panels(tabs, value=t_morpho).classes('w-full flex-1 min-h-0 p-6 overflow-y-auto bg-gray-50 text-slate-900'): 
                            
                                 with ui.tab_panel(t_morpho):
                                     html_info_box(r"""
@@ -5383,27 +5414,24 @@ namelength=-1,
 
                              
                                 with ui.tab_panel(t_plot_z).classes('flex flex-col items-center justify-start gap-4'):
-                                   
                                     ui.label("Galaxy Redshift (z) Distribution").classes("text-2xl font-bold mb-2 text-slate-800")
-                                    
-                                   
                                     with ui.row().classes('w-full justify-center gap-6'):
                                         with ui.column().classes('flex-1 items-center'):
-                                            aria_image('/images/sdss_gal_z.png', "Image of the distribution of galaxies from SDSS dataset with redshift").classes('w-full max-w-[600px] h-auto rounded-lg shadow-lg border border-gray-300')
+                                            with ui.column().classes('w-full max-w-[600px] shrink-0 plot-card-3d'):
+                                                aria_image('/images/sdss_gal_z.png', "Image of the distribution of galaxies from SDSS dataset with redshift").classes('w-full h-auto')
                                         with ui.column().classes('flex-1 items-center'):
-                                            aria_image('/images/sdss_gal_z3D.png', "Image of the distribution of galaxies from SDSS dataset with redshift").classes('w-full max-w-[600px] h-auto rounded-lg shadow-lg border border-gray-300')
-                                            
-                                with ui.tab_panel(t_plot_mag).classes('flex flex-col items-center justify-start gap-4'):
-                       
-                                    ui.label("Magnitude vs Color").classes("text-2xl font-bold mb-2 text-slate-800")
-                                    
-                                    
-                                    with ui.row().classes('w-full justify-center gap-6'):
-                                        with ui.column().classes('flex-1 items-center'):
-                                            aria_image('/images/mag_gal_redshift.png', "Image of the galaxy morphology magnitude vs color").classes('w-full max-w-[600px] h-auto rounded-lg shadow-lg border border-gray-300')
-                                        with ui.column().classes('flex-1 items-center'):
-                                            aria_image('/images/mag_gal_z_color.png', "Image of the galaxy morphology magnitude vs color").classes('w-full max-w-[600px] h-auto rounded-lg shadow-lg border border-gray-300')
+                                            with ui.column().classes('w-full max-w-[600px] shrink-0 plot-card-3d'):
+                                                aria_image('/images/sdss_gal_z3D.png', "Image of the distribution of galaxies from SDSS dataset with redshift").classes('w-full h-auto')
 
+                                with ui.tab_panel(t_plot_mag).classes('flex flex-col items-center justify-start gap-4'):
+                                    ui.label("Magnitude vs Color").classes("text-2xl font-bold mb-2 text-slate-800")
+                                    with ui.row().classes('w-full justify-center gap-6'):
+                                        with ui.column().classes('flex-1 items-center'):
+                                            with ui.column().classes('w-full max-w-[600px] shrink-0 plot-card-3d'):
+                                                aria_image('/images/mag_gal_redshift.png', "Image of the galaxy morphology magnitude vs color").classes('w-full h-auto')
+                                        with ui.column().classes('flex-1 items-center'):
+                                            with ui.column().classes('w-full max-w-[600px] shrink-0 plot-card-3d'):
+                                                aria_image('/images/mag_gal_z_color.png', "Image of the galaxy morphology magnitude vs color").classes('w-full h-auto')
                                
                                 with ui.tab_panel(t_map_gif).classes('flex flex-col items-center justify-start gap-4'):
                                    
@@ -5443,12 +5471,12 @@ namelength=-1,
                                         ).classes('w-80 bg-white').props('behavior="menu" aria-label="Galaxy selection dropdown"')
 
                                   
-                                    with ui.element('div').classes('w-full max-w-[500px] relative rounded-lg shadow-lg border border-gray-300 mx-auto'):
-                                        render_map_gif()
-                                        marker_state['element'] = ui.element('div').classes(
-                                            'absolute w-6 h-6 bg-cyan-400 rounded-full border-2 border-white shadow-[0_0_10px_rgba(0,255,255,1)] z-50 hidden'
-                                        ).style('transform: translate(-50%, -50%); transition: top 0.5s ease-out, left 0.5s ease-out;')
-                               
+                                    with ui.element('div').classes('w-full max-w-[512px] shrink-0 plot-card-3d mx-auto'):
+                                        with ui.element('div').classes('w-full relative overflow-hidden rounded-xl'):
+                                            render_map_gif()
+                                            marker_state['element'] = ui.element('div').classes(
+                                                'absolute w-6 h-6 bg-cyan-400 rounded-full border-2 border-white shadow-[0_0_10px_rgba(0,255,255,1)] z-50 hidden'
+                                            ).style('transform: translate(-50%, -50%); transition: top 0.5s ease-out, left 0.5s ease-out;')
                                 with ui.tab_panel(t_morpho_gif).classes('flex flex-col items-center justify-center'):
                                     ui.label("Galaxy Morphology Evolution").classes("text-2xl font-bold mb-4 text-slate-800")
                                     render_morpho_gif()

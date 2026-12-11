@@ -753,7 +753,8 @@ mjx-container[display="true"] > svg {
 }
 
 .plot-card-3d img,
-.plot-card-3d svg {
+.plot-card-3d > svg,
+.plot-card-3d > div:not(.plot-container) > svg {
     width: 100% !important;
     height: auto !important;
     display: block;
@@ -795,28 +796,33 @@ mjx-container[display="true"] > svg {
     let synth;
     let isAudioActive = false;
 
-    async function initAudio() {
-        const button = document.getElementById('audio-button');
+    function updateAudioButtons(active) {
+        const ids = ['audio-button', 'audio-button-cluster'];
+        ids.forEach(id => {
+            const btn = document.getElementById(id);
+            if (btn) {
+                btn.innerText = active ? 'Audio activated' : 'Activate Audio';
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            }
+        });
+    }
 
-    
+    async function initAudio() {
         if (isAudioActive) {
             isAudioActive = false;
             if (synth) synth.dispose();
             synth = null;
 
-            button.innerText = 'Activate Audio';
-            button.setAttribute('aria-pressed', 'false');
+            updateAudioButtons(false);
             console.log("🔇 Audio deactivated");
             return;
         }
 
-    
         await Tone.start();
         synth = new Tone.Synth().toDestination();
         isAudioActive = true;
 
-        button.innerText = 'Audio activated';
-        button.setAttribute('aria-pressed', 'true');
+        updateAudioButtons(true);
         console.log("✅ Audio activated");
     }
 
@@ -833,8 +839,10 @@ mjx-container[display="true"] > svg {
     }
 
     function announceAudio(message) {
-        const label = document.getElementById('audio_status');
-        if (label) label.innerText = message;
+        ['audio_status', 'audio_status_cluster'].forEach(id => {
+            const label = document.getElementById(id);
+            if (label) label.innerText = message;
+        });
     }
     function playSimVelCurve() { playSeries(window.vSimSeries, 400); announceAudio("Playing simulated velocity curve sound");}
     function playSimVelMean() {
@@ -1636,16 +1644,14 @@ mjx-container[display="true"] > svg {
                                     
                                    
                                     with ui.tab_panel(t_kepler3).classes('flex flex-col items-center justify-start gap-4'):
-                                       
-                                        kepler_3_plot_ref = plot_kepler_III(None)
-                                        kepler_3_plot_ref.classes('w-full max-w-[800px]')
+                                        with ui.column().classes('w-full max-w-[820px] shrink-0 plot-card-3d'):
+                                            kepler_3_plot_ref = plot_kepler_III(None)
+                                            kepler_3_plot_ref.classes('w-full')
 
-                                   
                                     with ui.tab_panel(t_mass).classes('flex flex-col items-center justify-start gap-4'):
-                                      
-                                        mass_plot_ref = plot_mass(None)
-                                        mass_plot_ref.classes('w-full max-w-[800px]')
-
+                                        with ui.column().classes('w-full max-w-[820px] shrink-0 plot-card-3d'):
+                                            mass_plot_ref = plot_mass(None)
+                                            mass_plot_ref.classes('w-full')
                                     
                                     with ui.tab_panel(t_resources).classes('flex flex-col items-center justify-start pt-10 gap-8'):
                                        
@@ -2256,7 +2262,7 @@ mjx-container[display="true"] > svg {
                    
                  
                     with ui.dialog() as comp_physics_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="physics-title"'):
-                        with ui.column().classes('w-full h-full bg-white'):
+                        with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                             
                         
                             with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="physics-title"'):
@@ -2270,8 +2276,7 @@ mjx-container[display="true"] > svg {
                                 t_morpho = ui.tab('Morphology Top-View')
                                 physics_tabs.on_value_change(lambda: ui.run_javascript("setTimeout(() => { if(typeof MathJax !== 'undefined') MathJax.typesetPromise(); }, 100)"))
 
-                            with ui.tab_panels(physics_tabs, value=t_comp).classes('w-full h-full p-6 overflow-y-auto bg-gray-50 text-slate-900'):
-                                    
+                            with ui.tab_panels(physics_tabs, value=t_comp).classes('w-full flex-1 min-h-0 p-6 overflow-y-auto bg-gray-50 text-slate-900'):    
                                 with ui.tab_panel(t_comp):
                                     @ui.refreshable
                                     def comp_notes_content():
@@ -2336,8 +2341,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                         <li style="margin-top: 8px;">
           <b>Step 10:</b> Fit quality (<span class="math">\( \chi^2 \)</span>)<br>
           <span class="math">\( \chi^2 = \frac{1}{N - P} \sum_{i=1}^N \left(\tfrac{v_{\mathrm{obs}}(r_i) - v_{\mathrm{tot,sim}}(r_i)}{\sigma_i}\right)^2 \)</span><br>
-          where the sum is divided by the degrees of freedom \( \mathrm{dof} = N - P \) (\( N \) observed points, \( P = 3 \) fitted parameters: \( \Upsilon, r_s, \rho_s \)). A value \( \chi^2 \approx 1 \) indicates a good fit.
-      </li>
+          where the sum is divided by the degrees of freedom \( \mathrm{dof} = N - P \) (\( N \) observed points, \( P = 3 \) fitted parameters \( (\Upsilon_{\mathrm{disk}}, r_s, \rho_s) \), or \( P = 4 \) when a bulge component \( \Upsilon_{\mathrm{bulge}} \) is present). A value \( \chi^2 \approx 1 \) indicates a good fit.  </li>
                                                     </ul>
                     <h4>Plot Legend</h4>
                     <ul style="margin-top: 5px;">
@@ -2358,15 +2362,16 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                     # Calcolo del profilo di Burkert in scala lineare per il raggio
                                                     rho_burkert = rho_s / ((1.0 + r_arr / r_s) * (1.0 + (r_arr / r_s)**2))
                                                     
-                                                    with ui.pyplot(figsize=(5.5, 4.5), close=True, clear=True):
-                                                        plt.plot(r_arr, rho_burkert, '-', color='darkorange', linewidth=2.5, label='Burkert Density')
-                                                        plt.xlabel('Radius (kpc)', fontsize=10)
-                                                        plt.ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=10)
-                                                        plt.yscale('log')
-                                                        plt.title(f'DM Density Profile: {gal_name}', fontsize=12, fontweight='bold')
-                                                        plt.grid(True, linestyle='--', alpha=0.6)
-                                                        plt.legend(fontsize=10)
-                                                        plt.tight_layout()
+                                                    with ui.column().classes('w-full max-w-[560px] shrink-0 plot-card-3d'):
+                                                        with ui.pyplot(figsize=(5.5, 4.5), close=True, clear=True).classes('w-full'):
+                                                            plt.plot(r_arr, rho_burkert, '-', color='darkorange', linewidth=2.5, label='Burkert Density')
+                                                            plt.xlabel('Radius (kpc)', fontsize=10)
+                                                            plt.ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=10)
+                                                            plt.yscale('log')
+                                                            plt.title(f'DM Density Profile: {gal_name}', fontsize=12, fontweight='bold')
+                                                            plt.grid(True, linestyle='--', alpha=0.6)
+                                                            plt.legend(fontsize=10)
+                                                            plt.tight_layout()
                                                 else:
                                                     ui.label("Load a galaxy to see its Dark Matter density profile.").classes('text-gray-500 italic text-center')
 
@@ -2386,8 +2391,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
               <span class="math">$$ \chi^2 = \frac{1}{N - P} \sum_{i=1}^{N} \frac{(v_{\mathrm{obs},i} - v_{\mathrm{sim},i})^2}{\sigma_i^2} $$</span>
           </div>
           <p style="font-style: italic;">
-              Where <span class="math">\( v_{\mathrm{obs},i} \)</span> is the observed velocity (blue points), <span class="math">\( v_{\mathrm{sim},i} \)</span> is the simulated velocity (green curve) at radius <span class="math">\( i \)</span>, <span class="math">\( \sigma_i \)</span> is the observational error, <span class="math">\( N \)</span> is the number of data points, and <span class="math">\( P = 3 \)</span> is the number of fitted model parameters (<span class="math">\(\Upsilon, r_s, \rho_s\)</span>). Dividing by <span class="math">\(\mathrm{dof} = N - P\)</span> allows comparing galaxies with different numbers of data points: a statistically good fit corresponds to <span class="math">\(\chi^2 \approx 1\)</span>.
-          </p>
+    Where <span class="math">\( v_{\mathrm{obs},i} \)</span> is the observed velocity (blue points), <span class="math">\( v_{\mathrm{sim},i} \)</span> is the simulated velocity (green curve) at radius <span class="math">\( i \)</span>, <span class="math">\( \sigma_i \)</span> is the observational error, <span class="math">\( N \)</span> is the number of data points, and <span class="math">\( P = 3 \)</span> is the number of fitted model parameters (<span class="math">\(\Upsilon_{\mathrm{disk}}, r_s, \rho_s\)</span>), or <span class="math">\( P = 4 \)</span> when a bulge component (<span class="math">\(\Upsilon_{\mathrm{bulge}}\)</span>) is present. Dividing by <span class="math">\(\mathrm{dof} = N - P\)</span> allows comparing galaxies with different numbers of data points: a statistically good fit corresponds to <span class="math">\(\chi^2 \approx 1\)</span>.
+</p>
 
           <h4>How to find the minimum &chi;&sup2;</h4>
             <p>
@@ -2404,10 +2409,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                                
                                 with ui.tab_panel(t_morpho).classes('flex flex-col items-center justify-start w-full'):
+                                    morph_plot_container = ui.column().classes("w-full max-w-[620px] shrink-0 items-center justify-center plot-card-3d")
                                     
                                    
                                    
-                                    morph_plot_container = ui.column().classes("w-full items-center justify-center")
+                                   
                                     
                               
                                     #model_selector.on_value_change(render_3d_mass_plot.refresh) 
@@ -2647,7 +2653,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 gal_state['base_r_s'] = r_s
                                 gal_state['upsilon_disk'] = y_disk
                                 gal_state['upsilon_bulge'] = y_bulge
-                                
+                                has_bulge = bool(np.any(np.abs(np.nan_to_num(gal_state['v_bul_ngc'])) > 1e-6))
+                                gal_state['has_bulge'] = has_bulge
+                                gal_state['n_params'] = 4 if has_bulge else 3
                                 gal_state['base_M_dm_grid'] = M_burkert_enclosed(gal_state['r_ngc'], rho_s, r_s)
                                 
                                 gal_state['DATA_LOADED'] = True
@@ -2756,8 +2764,47 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         
                     unscaled_M_dm_grid_cache = {}
                     
+                    def fit_chi2_parabola_phys(pts):
+                        """Fit parabolico reale sui 3 punti nella variabile fisica w = 1/sqrt(1 - x) con controllo di bracketing."""
+                        pts_sorted = sorted(pts, key=lambda p: p[0])
+                        xs = np.asarray([p[0] for p in pts_sorted], dtype=float)
+                        ys = np.asarray([p[1] for p in pts_sorted], dtype=float)
+                        min_pt_chi2 = float(np.min(ys))
+                        if np.any(xs < 0.0) or np.any(xs >= 1.0):
+                            return {'valid': False, 'reason': 'range', 'has_vertex': False, 'coeffs': None, 'ws': None, 'min_pt_chi2': min_pt_chi2}
+
+                        ws = 1.0 / np.sqrt(1.0 - xs)
+                        coeffs = np.polyfit(ws, ys, 2)
+                        a, b = float(coeffs[0]), float(coeffs[1])
+
+                        if a <= 1e-5:
+                            return {'valid': False, 'reason': 'shape', 'has_vertex': False, 'coeffs': coeffs, 'ws': ws, 'min_pt_chi2': min_pt_chi2}
+
+                        w_min = -b / (2.0 * a)
+                        y_min = float(np.polyval(coeffs, w_min))
+                        if w_min < 1.0:
+                            return {'valid': False, 'reason': 'range', 'has_vertex': False, 'coeffs': coeffs, 'ws': ws, 'min_pt_chi2': min_pt_chi2}
+
+                        x_min = 1.0 - 1.0 / (w_min ** 2)
+                        info = {
+                            'has_vertex': True,
+                            'coeffs': coeffs,
+                            'ws': ws,
+                            'w_min': w_min,
+                            'x_min': x_min,
+                            'y_min': y_min,
+                            'min_pt_chi2': min_pt_chi2,
+                        }
+
+                        if w_min >= ws[2]:
+                            return {**info, 'valid': False, 'reason': 'need_more_dm'}
+                        if w_min <= ws[0]:
+                            return {**info, 'valid': False, 'reason': 'need_less_dm'}
+                        if y_min < 0.0:
+                            return {**info, 'valid': False, 'reason': 'negative'}
+                        return {**info, 'valid': True, 'reason': 'ok'}
+
                     def plot_chi2_user_curve():
-                      
                         chi2_points = gal_state['chi2_points']
                         manual_points = gal_state['manual_points']
 
@@ -2768,97 +2815,87 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 ax = plt.gca()
                                 all_xs = []
                                 all_ys = []
-                                
-                               
-                                if chi2_points:
-                                    xs_slider, ys_slider = zip(*chi2_points)
-                                    all_xs.extend(xs_slider)
-                                    all_ys.extend(ys_slider)
-                                    ax.scatter(xs_slider, ys_slider, s=40, c="blue", alpha=0.6, label="Points")
 
-                                    if len(chi2_points) == 3 :
-                                        coeffs_slider = np.polyfit(xs_slider, ys_slider, 2)
-                                        x_lo, x_hi = min(xs_slider), max(xs_slider)
-                                        
-                                       
-                                        x_fit_slider = np.linspace(x_lo - 0.2*(x_hi-x_lo), x_hi + 0.2*(x_hi-x_lo), 400)
-                                        y_fit_slider = np.polyval(coeffs_slider, x_fit_slider)
-                                        
-                                        all_xs.extend(x_fit_slider)
-                                        all_ys.extend(y_fit_slider)
-                                        
-                                        if coeffs_slider[0] > 0:
-                                           
-                                            ymin_index = np.argmin(y_fit_slider)
-                                            xmin_slider = x_fit_slider[ymin_index]
-                                            ymin_slider = np.polyval(coeffs_slider, xmin_slider)
-                                            
-                                            ax.plot(x_fit_slider, y_fit_slider, "g-", lw=2, zorder=2, label="Parabolic Fit")
-                                            ax.scatter([xmin_slider], [ymin_slider], c='red', s=140, marker='*', zorder=4, label="Min")
-                                            all_xs.append(xmin_slider)
-                                            all_ys.append(ymin_slider)
-                                        else:
-                                            ax.plot(x_fit_slider, y_fit_slider, "r--", lw=2, label="Invalid Fit")
-                                
-                               
-                                if manual_points and len(manual_points) >= 3:
-                                    xm, ym = zip(*manual_points)
-                                    all_xs.extend(xm)
-                                    all_ys.extend(ym)
-                                    ax.scatter(xm, ym, s=60, c="blue", marker="o", label="Points")
+                                def draw_parabola(pts, marker_size=40):
+                                    xs_p, ys_p = zip(*pts)
+                                    all_xs.extend(xs_p)
+                                    all_ys.extend(ys_p)
+                                    ax.scatter(xs_p, ys_p, s=marker_size, c="blue", alpha=0.75, zorder=3, label="Points")
+                                    if len(pts) < 3:
+                                        return
+                                    res = fit_chi2_parabola_phys(pts)
+                                    if res['coeffs'] is None:
+                                        return
 
-                                    coeffs_manual = np.polyfit(xm, ym, 2)
-                                    x_lo_m, x_hi_m = min(xm), max(xm)
-                                    x_fit_manual = np.linspace(x_lo_m - 0.2*(x_hi_m-x_lo_m), x_hi_m + 0.2*(x_hi_m-x_lo_m), 400)
-                                    y_fit_manual = np.polyval(coeffs_manual, x_fit_manual)
-
-                                    all_xs.extend(x_fit_manual)
-                                    all_ys.extend(y_fit_manual)
-
-                                    if coeffs_manual[0] > 0:
-                                        ax.plot(x_fit_manual, y_fit_manual, "green", lw=2, zorder=2, label="Parabolic Fit")
-                                        xmin_manual = -coeffs_manual[1] / (2 * coeffs_manual[0])
-                                        ymin_manual = np.polyval(coeffs_manual, xmin_manual)
-                                        
-                                        ax.scatter([xmin_manual], [ymin_manual], c='red', s=120, marker='*', zorder=4, label=" Min")
-                                        all_xs.append(xmin_manual)
-                                        all_ys.append(ymin_manual)
+                                    w_lo, w_hi = float(np.min(res['ws'])), float(np.max(res['ws']))
+                                    show_star = res['has_vertex'] and res['w_min'] <= 10.0
+                                    if show_star:
+                                        w_left = min(w_lo, res['w_min'])
+                                        w_right = max(w_hi, res['w_min'])
                                     else:
-                                        ax.plot(x_fit_manual, y_fit_manual, "r--", lw=2, label="Invalid Fit")
+                                        w_left, w_right = w_lo, w_hi
+                                    w_span = max(w_right - w_left, 0.05)
+                                    w_grid = np.linspace(max(1.0, w_left - 0.10 * w_span), w_right + 0.10 * w_span, 400)
+                                    x_fit = 1.0 - 1.0 / (w_grid ** 2)
+                                    y_fit = np.polyval(res['coeffs'], w_grid)
 
-                            
+                                    all_xs.extend(x_fit)
+                                    all_ys.extend(y_fit)
+
+                                    if res['valid']:
+                                        ax.plot(x_fit, y_fit, "g-", lw=2, zorder=2, label="Parabolic Fit")
+                                    else:
+                                        ax.plot(x_fit, y_fit, "r--", lw=2, zorder=2, label="Invalid Fit")
+
+                                    if show_star:
+                                        ax.scatter([res['x_min']], [res['y_min']], c='red', s=150, marker='*', zorder=5, label="Min")
+                                        all_xs.append(res['x_min'])
+                                        all_ys.append(res['y_min'])
+
+                                if chi2_points:
+                                    draw_parabola(chi2_points, marker_size=45)
+
+                                if manual_points and len(manual_points) >= 3:
+                                    draw_parabola(manual_points, marker_size=60)
+
                                 if all_xs:
-                                    plot_x_max = max(all_xs) * 1.1
-                                    ax.set_xlim(0, plot_x_max if plot_x_max > 0 else x_max_chi)
-                                   
+                                    plot_x_max = min(1.02, max(all_xs) * 1.08)
+                                    ax.set_xlim(0.0, plot_x_max if plot_x_max > 0 else x_max_chi)
+
                                     valid_ys = [y for y in all_ys if np.isfinite(y)]
                                     if valid_ys:
-                                        plot_y_max = max(max(valid_ys) * 1.1, 1.0)
-                                        plot_y_min = min(0.0, min(valid_ys) * 1.1) 
+                                        plot_y_max = max(max(valid_ys) * 1.28, 1.0)
+                                        plot_y_min = min(-0.04 * plot_y_max, min(valid_ys) * 1.1)
                                         ax.set_ylim(plot_y_min, plot_y_max)
+                                        ax.axhline(0.0, color='gray', lw=0.8, alpha=0.45, zorder=1)
                                 else:
-                                    
                                     ax.set_xlim(x_min_chi, x_max_chi)
                                     ax.set_ylim(y_min_chi, y_max_chi)
-                                
+
                                 ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=10)
                                 ax.set_ylabel(r"$\chi^2$", fontsize=10)
                                 ax.grid(True)
-                                
+
                                 handles, labels = ax.get_legend_handles_labels()
                                 by_label = dict(zip(labels, handles))
                                 if by_label: ax.legend(by_label.values(), by_label.keys())
-                                
+
                                 text_to_show = chi2_state.get('slider_result', "---")
-                                plt.text(0.5, 0.92, text_to_show, 
-                                         transform=ax.transAxes, 
-                                         fontsize=10, 
-                                         color='green',
-                                         fontweight='bold',
-                                         horizontalalignment='center',
-                                         verticalalignment='top',    
-                                         bbox=dict(boxstyle='round,pad=0.3', facecolor='white', alpha=0.9, edgecolor='lightgray'))
-                                
+                                if text_to_show.startswith("Best Fit"):
+                                    text_color = '#15803d'
+                                elif text_to_show in ("---", " ---", "Add more points to find the minimum.", "Add points to find the minimum."):
+                                    text_color = '#334155'
+                                else:
+                                    text_color = '#dc2626'
+
+                                plt.text(0.5, 0.95, text_to_show,
+                                        transform=ax.transAxes,
+                                        fontsize=11,
+                                        color=text_color,
+                                        fontweight='bold',
+                                        horizontalalignment='center',
+                                        verticalalignment='top',
+                                        bbox=dict(boxstyle='round,pad=0.35', facecolor='white', alpha=0.94, edgecolor='lightgray'))
                                 plt.title("χ² Minimization",fontsize=12,fontweight='bold')
                                 plt.tight_layout()
                                 ui.element('div').props('role=status aria-live=polite tabindex=0 aria-label=Plot showing chi-square minimization curve; X axis is dark matter mass fraction, Y axis is chi-square')
@@ -2997,12 +3034,13 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         r_m = r_ngc[mask]
                         vo_m = v_obs[mask]
                         vs_m = v_sim[mask]
-                        ve_eff = np.maximum(v_err[mask], 5.0)
+                        ve_eff = v_err[mask]
 
                         diff = vo_m - vs_m
                         chi2_per_pt = (diff / ve_eff) ** 2
                         chi2_tot = float(np.sum(chi2_per_pt)) if len(chi2_per_pt) > 0 else 0.0
-                        dof = max(1, len(vo_m) - 3)
+                        n_p = gal_state.get('n_params', 3)
+                        dof = max(1, len(vo_m) - n_p)
                         chi2_red = chi2_tot / dof
                         signed_sum = float(np.sum(diff)) if len(diff) > 0 else 0.0
 
@@ -3490,7 +3528,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 with morph_plot_container:
                                     morph_plot_container.clear()
                                     plt.close()
-                                    with ui.pyplot(figsize=(6,6), close=False,clear=True):
+                                    with ui.pyplot(figsize=(6,6), close=False,clear=True).classes('w-full'):
                                     
                                         
                                         ax = plt.gca()
@@ -3567,9 +3605,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                             mask = np.isfinite(v_obs_ngc) & np.isfinite(v_err_ngc) & (v_err_ngc > 0)
                             vobs_use = v_obs_ngc[mask]
-                            verr_use = np.maximum(v_err_ngc[mask], 5.0)
+                            verr_use = v_err_ngc[mask]
                             vmodel_use = v_total_curve[mask]
-                            dof = max(1, len(vobs_use) - 3) 
+                            n_p = gal_state.get('n_params', 3)
+                            dof = max(1, len(vobs_use) - n_p)
                             chi2_dof = np.sum(((vobs_use - vmodel_use)/verr_use)**2) / dof
                             
                             return float(chi2_dof)
@@ -3590,10 +3629,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                             mask = np.isfinite(v_obs_ngc) & np.isfinite(v_err_ngc) & (v_err_ngc > 0)
                             vobs_use = v_obs_ngc[mask]
-                            verr_use = np.maximum(v_err_ngc[mask], 5.0)
+                            verr_use = v_err_ngc[mask]
                             vmodel_use = v_total_curve[mask]
 
-                            chi2_val = float(np.sum(((vobs_use - vmodel_use)/verr_use)**2) / max(1, len(vobs_use) - 3))
+                            n_p = gal_state.get('n_params', 3)
+                            chi2_val = float(np.sum(((vobs_use - vmodel_use)/verr_use)**2) / max(1, len(vobs_use) - n_p))
                            
                            
                             is_duplicate = any(abs(x - dm_fraction) < 1e-4 for x, y in chi2_points)
@@ -3607,19 +3647,23 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             if len(chi2_points) > 3: chi2_points.pop(0)
 
                             if len(chi2_points) == 3:
-                                xs, ys = zip(*chi2_points)
-                                coeffs = np.polyfit(xs, ys, 2)
-                                if coeffs[0] > 0:
-                                    xmin = -coeffs[1] / (2*coeffs[0])  
-                                    ymin = np.polyval(coeffs, xmin)
-                                    if xmin < 0 or xmin >= 1.0 or ymin < 0:
-                                        chi2_state['slider_result'] = "Invalid Result: Fraction must be 0 to 1"
+                                res = fit_chi2_parabola_phys(chi2_points)
+                                if res['valid']:
+                                    chi2_state['slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {res['x_min']*100:.1f}\%$, $\chi^2_{{\min}} \approx {res['y_min']:.2f}$"
+                                elif res['has_vertex']:
+                                    val_str = rf"$M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {res['x_min']*100:.1f}\%$, $\chi^2_{{\min}} \approx {res['y_min']:.2f}$"
+                                    if res['reason'] == 'need_more_dm':
+                                        chi2_state['slider_result'] = "Try higher DM to surround the min\n" + val_str
+                                    elif res['reason'] == 'need_less_dm':
+                                        chi2_state['slider_result'] = "Try lower DM to surround the min\n" + val_str
+                                    elif res['reason'] == 'negative':
+                                        chi2_state['slider_result'] = "Vertex < 0 (pick closer points)\n" + val_str
                                     else:
-                                        chi2_state['slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {xmin*100:.1f}\%$, $\chi^2_{{\min}} \approx {ymin:.2f}$"
+                                        chi2_state['slider_result'] = "Surround the minimum!\n" + val_str
                                 else:
-                                    chi2_state['slider_result'] = "Invalid shape. Try different values!"
+                                    chi2_state['slider_result'] = rf"Invalid shape (no min) — lowest $\chi^2 \approx {res['min_pt_chi2']:.2f}$"
                             else:
-                                chi2_state['slider_result']= "Add more points to find the minimum."
+                                chi2_state['slider_result'] = "Add more points to find the minimum."
 
                             #update_all_plots.refresh()
                             plot_chi2_user_curve()
@@ -3659,19 +3703,25 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             parabolic_state["points"] = points
                             manual_points.extend(points)
                         
-                            xs, ys = zip(*points)
-                            coeffs = np.polyfit(xs, ys, 2)
-                            
-                            if coeffs[0] > 0:
-                                xmin = -coeffs[1] / (2 * coeffs[0])
-                                ymin = np.polyval(coeffs, xmin)
-                                
-                                if xmin < 0 or xmin >= 1.0 or ymin < 0:
-                                    result_label.set_content("Invalid Result!")
-                                else:
-                                    result_label.set_content(f"Best Fit: M<sub>DM</sub>/M<sub>tot</sub> = {xmin*100:.1f}%, &chi;&sup2;<sub>min</sub> = {ymin:.2f}")
+                         
+                            res = fit_chi2_parabola_phys(points)
+                            if res['valid']:
+                                result_label.classes(replace="text-green-600 font-bold text-lg my-2")
+                                result_label.set_content(f"Best Fit: M<sub>DM</sub>/M<sub>tot</sub> = {res['x_min']*100:.1f}%, &chi;&sup2;<sub>min</sub> = {res['y_min']:.2f}")
                             else:
-                                result_label.set_content("Invalid shape. Try different values!")
+                                result_label.classes(replace="text-red-600 font-bold text-lg my-2")
+                                if res['has_vertex']:
+                                    vals = f"M<sub>DM</sub>/M<sub>tot</sub> = {res['x_min']*100:.1f}%, &chi;&sup2;<sub>min</sub> = {res['y_min']:.2f}"
+                                    if res['reason'] == 'need_more_dm':
+                                        result_label.set_content(f"Try higher DM! ({vals})")
+                                    elif res['reason'] == 'need_less_dm':
+                                        result_label.set_content(f"Try lower DM! ({vals})")
+                                    elif res['reason'] == 'negative':
+                                        result_label.set_content(f"Vertex &lt; 0 — pick closer points ({vals})")
+                                    else:
+                                        result_label.set_content(f"Surround the minimum! ({vals})")
+                                else:
+                                    result_label.set_content(f"Invalid shape (no min) — lowest &chi;&sup2; = {res['min_pt_chi2']:.2f}")
                         
                             accessible_notify("Points computed. Check the minimum on the plot.", type_='success')
                             update_displays.refresh()
@@ -4089,7 +4139,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                      labels={"M_tot_edge": "Total Mass (M<sub>☉</sub>)", "DM_Perc": "M<sub>DM</sub> / M<sub>tot</sub> (%)"},
                                                      title="Galaxies: Dark Matter Fraction vs Total Mass")
                                     fig.update_traces(marker=dict(size=12, line=dict(width=1, color='black')), opacity=0.8)
-                                    ui.plotly(fig).classes('w-full max-w-4xl h-96')
+                                    with ui.column().classes('w-full max-w-4xl shrink-0 plot-card-3d'):
+                                        ui.plotly(fig).classes('w-full h-96')
                                     ui.element('div').props('role=img tabindex=0 aria-label="Interactive scatter plot showing the dark matter fraction vs total mass for all analyzed galaxies"')
 
                                 # Mostra Immagine e Tabella della singola galassia selezionata
@@ -4192,32 +4243,33 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         with plots_popup_container:
                             with ui.row().classes('w-full justify-center gap-8 flex-wrap'):
-                                with ui.pyplot(figsize=(10, 6)):
-                                    fig = plt.gcf()
-                                    ax1 = plt.gca()
-                                    
-                                    ax1.errorbar(r, vobs, yerr=verr, fmt='o', color='blue', ecolor='gray', label='Observations')
-                                    ax1.plot(r, V_bar, '-', color='red', linewidth=2, label='Baryonic')
-                                    ax1.plot(r, V_dm, '-', color='purple', linewidth=2, label='Dark Matter')
-                                    ax1.plot(r, V_sim, '-', color='green', linewidth=2.5, label='Total Simulated')
-                                    
-                                    ax1.set_xlabel('Radius (kpc)', fontsize=12)
-                                    ax1.set_ylabel('Velocity (km/s)', fontsize=12)
-                                    ax1.set_ylim(0, max(np.nanmax(vobs), np.nanmax(V_sim)) * 1.15)
-                                    ax1.grid(True, linestyle='--', alpha=0.6)
-                                    
-                                    ax2 = ax1.twinx()
-                                    ax2.plot(r, rho_burkert_array, '-', color='darkorange', linewidth=2.5, label='Burkert Density')
-                                    ax2.set_ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=12, color='darkorange')
-                                    ax2.set_yscale('log')
-                                    ax2.tick_params(axis='y', labelcolor='darkorange')
-                                    
-                                    plt.title(f"{gal_name_clean} Rotation Curve & DM Density", fontweight='bold', fontsize=14)
-                                    
-                                    lines_1, labels_1 = ax1.get_legend_handles_labels()
-                                    lines_2, labels_2 = ax2.get_legend_handles_labels()
-                                    ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc='center right', fontsize=10)
-                                    plt.tight_layout()
+                                with ui.column().classes('w-full max-w-[960px] shrink-0 plot-card-3d'):
+                                    with ui.pyplot(figsize=(10, 6)).classes('w-full'):
+                                        fig = plt.gcf()
+                                        ax1 = plt.gca()
+                                        
+                                        ax1.errorbar(r, vobs, yerr=verr, fmt='o', color='blue', ecolor='gray', label='Observations')
+                                        ax1.plot(r, V_bar, '-', color='red', linewidth=2, label='Baryonic')
+                                        ax1.plot(r, V_dm, '-', color='purple', linewidth=2, label='Dark Matter')
+                                        ax1.plot(r, V_sim, '-', color='green', linewidth=2.5, label='Total Simulated')
+                                        
+                                        ax1.set_xlabel('Radius (kpc)', fontsize=12)
+                                        ax1.set_ylabel('Velocity (km/s)', fontsize=12)
+                                        ax1.set_ylim(0, max(np.nanmax(vobs), np.nanmax(V_sim)) * 1.15)
+                                        ax1.grid(True, linestyle='--', alpha=0.6)
+                                        
+                                        ax2 = ax1.twinx()
+                                        ax2.plot(r, rho_burkert_array, '-', color='darkorange', linewidth=2.5, label='Burkert Density')
+                                        ax2.set_ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=12, color='darkorange')
+                                        ax2.set_yscale('log')
+                                        ax2.tick_params(axis='y', labelcolor='darkorange')
+                                        
+                                        plt.title(f"{gal_name_clean} Rotation Curve & DM Density", fontweight='bold', fontsize=14)
+                                        
+                                        lines_1, labels_1 = ax1.get_legend_handles_labels()
+                                        lines_2, labels_2 = ax2.get_legend_handles_labels()
+                                        ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc='center right', fontsize=10)
+                                        plt.tight_layout()
                     
                  
                     galaxy_select.on('update:model-value', lambda e: [update_plots_popup.refresh(), update_galaxy_mass_analysis.refresh()])
@@ -4481,12 +4533,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             
                             <li>Download the cluster dataset from the App (module 2 - Cluster panel - dataset). Analyze the data (velocity RV and radius of each galaxy in the cluster) by selecting a cluster dataset from the Excel spreadsheet.</li>
 
-                            <li>To calculate the Dynamical Mass within the observed region using the formula <span class="math">\( M(r) = \frac{3 \cdot r \cdot \sigma^2}{G} \)</span>, first find the maximum visible radius of the cluster by applying the Excel formula <code>=MAX(H2:H108)</code>.</li>
-
+                            <li>To calculate the Dynamical Mass within the observed region using the formula <span class="math">\( M(r) = \frac{3 \cdot r \cdot \sigma^2}{G} \)</span>, first find the mean visible radius of the cluster by applying the Excel formula <code>=AVERAGE(H2:H108)</code>.</li>
                             <li>Calculate the standard deviation of the velocity (velocity dispersion) using the Excel formula <code>=STDEV.P(C2:C108)</code>.</li>
 
-                            <li>To obtain the dynamical mass, multiply 3 times the maximum radius by the squared standard deviation and divide by the constant G <code>=(3*J2*K2^2)/I2</code>.</li>
-                            
+                            <li>To obtain the dynamical mass, multiply 3 times the mean radius by the squared standard deviation and divide by the constant G <code>=(3*J2*K2^2)/I2</code>.</li>
                             <li style="background-color: #e0f2fe; padding: 10px; border-radius: 5px; margin: 10px 0;"><i><b>Note for astrophysicists:</b> This Excel calculation gives you the mass stopping at the last visible galaxy. In cosmology, the true Total Mass of the cluster (<span class="math">\(M_{200}\)</span>) extends much further into the dark halo! The App will automatically calculate the full <span class="math">\(M_{200}\)</span> for you solving the mathematical equations.</i></li>
 
                             <li>Calculate the gas mass of the cluster using the pre-defined formula in Excel column<code>=6.51E-2*L2*((L2/2.86E+14)^0.21))</code>, where <code>L2</code> is the mass calculated in the previous step.</li>
@@ -4648,8 +4698,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     def open_cluster_analysis_dialog2():
                       
                         with ui.dialog() as comp_cluster_dialog2, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="cluster-title"'):
-                            
-                            with ui.column().classes('w-full h-full bg-white'):
+                            with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                               
                                 with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                     ui.label('Cluster Analysis: Physics & Simulation').classes('text-xl font-bold').props('id="cluster-title" role=heading aria-level=2 tabindex=0')
@@ -4664,7 +4713,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     tabs.on_value_change(lambda: ui.run_javascript("setTimeout(() => { if(typeof MathJax !== 'undefined') MathJax.typesetPromise(); }, 100)"))
 
                               
-                                with ui.tab_panels(tabs, value=t_comp).classes('w-full h-full p-6 overflow-y-auto bg-gray-50 text-slate-900'):
+                                with ui.tab_panels(tabs, value=t_comp).classes('w-full flex-1 min-h-0 p-6 overflow-y-auto bg-gray-50 text-slate-900'):
                                     
                                  
                                     with ui.tab_panel(t_comp):
@@ -5112,28 +5161,27 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         ui.label('Cluster Galaxies Velocities View').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0 aria-label=Galaxy Simulation View')
                         
                         with ui.row().classes('w-full justify-center gap-4 p-4'):
-                            
-                            with ui.column().classes('flex-1 items-center'):
-                                chart_obs = ui.echart({
-                                    'title': {'text': 'Observed Galaxies', 'left': 'center', 'textStyle': {'fontWeight': 'bold'}},
-                                    'grid': {'left': '5%', 'right': '5%', 'top': '10%', 'bottom': '10%'},
-                                    'xAxis': {'min': -1.0, 'max': 1.0, 'show': False},
-                                    'yAxis': {'min': -1.0, 'max': 1.0, 'show': False},
-                                    'series': [{'type': 'scatter', 'symbolSize': 8, 'itemStyle': {'color': 'blue', 'opacity': 0.8}, 'data': [], 'animation': False}]
-                                }).classes('w-full h-64')
+                            with ui.column().classes('flex-1 items-center gap-2'):
+                                with ui.column().classes('w-full plot-card-3d'):
+                                    chart_obs = ui.echart({
+                                        'title': {'text': 'Observed Galaxies', 'left': 'center', 'textStyle': {'fontWeight': 'bold'}},
+                                        'grid': {'left': '5%', 'right': '5%', 'top': '10%', 'bottom': '10%'},
+                                        'xAxis': {'min': -1.0, 'max': 1.0, 'show': False},
+                                        'yAxis': {'min': -1.0, 'max': 1.0, 'show': False},
+                                        'series': [{'type': 'scatter', 'symbolSize': 8, 'itemStyle': {'color': 'blue', 'opacity': 0.8}, 'data': [], 'animation': False}]
+                                    }).classes('w-full h-64')
                                 label_stats_obs = ui.label('').classes('text-sm font-bold text-blue-700')
 
-                            
-                            with ui.column().classes('flex-1 items-center'):
-                                chart_model = ui.echart({
-                                    'title': {'text': 'Simulated Galaxies', 'left': 'center', 'textStyle': {'fontWeight': 'bold'}},
-                                    'grid': {'left': '5%', 'right': '5%', 'top': '10%', 'bottom': '10%'},
-                                    'xAxis': {'min': -1.0, 'max': 1.0, 'show': False},
-                                    'yAxis': {'min': -1.0, 'max': 1.0, 'show': False},
-                                    'series': [{'type': 'scatter', 'symbolSize': 8, 'itemStyle': {'color': 'green', 'opacity': 0.8}, 'data': [], 'animation': False}]
-                                }).classes('w-full h-64')
+                            with ui.column().classes('flex-1 items-center gap-2'):
+                                with ui.column().classes('w-full plot-card-3d'):
+                                    chart_model = ui.echart({
+                                        'title': {'text': 'Simulated Galaxies', 'left': 'center', 'textStyle': {'fontWeight': 'bold'}},
+                                        'grid': {'left': '5%', 'right': '5%', 'top': '10%', 'bottom': '10%'},
+                                        'xAxis': {'min': -1.0, 'max': 1.0, 'show': False},
+                                        'yAxis': {'min': -1.0, 'max': 1.0, 'show': False},
+                                        'series': [{'type': 'scatter', 'symbolSize': 8, 'itemStyle': {'color': 'green', 'opacity': 0.8}, 'data': [], 'animation': False}]
+                                    }).classes('w-full h-64')
                                 label_stats_model = ui.html('').classes('text-sm font-bold text-green-700')
-                        
                         aria_button("close",'close',on_click=lambda:[sim_dialog.close(), sim_timer.deactivate()]).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                 
                     async def on_galaxies_click():
@@ -5349,80 +5397,82 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 chi2_points = cluster_state['chi2_points']
                                 all_xs = []
                                 all_ys = []
-                                
-                               
                                 x_max_chi_fallback = 1.0
-                                
+
                                 if chi2_points:
-                                    xs, ys = zip(*chi2_points)
-                                    all_xs.extend(xs)
-                                    all_ys.extend(ys)
-                                   
-                                    ax.scatter(xs, ys, s=40, c="blue", alpha=0.6, zorder=3, label="Points")
+                                    xs_p, ys_p = zip(*chi2_points)
+                                    all_xs.extend(xs_p)
+                                    all_ys.extend(ys_p)
+                                    ax.scatter(xs_p, ys_p, s=45, c="blue", alpha=0.75, zorder=3, label="Points")
 
                                     if len(chi2_points) == 3:
-                                        coeffs = np.polyfit(xs, ys, 2)
-                                        
-                                        x_lo, x_hi = min(xs), max(xs)
-                                        span = x_hi - x_lo
-                                        if span == 0: span = x_hi * 0.1
-                                        
-                                        x_fit = np.linspace(max(0, x_lo - 0.5*span), x_hi + 0.5*span, 400)
-                                        y_fit = np.polyval(coeffs, x_fit)
-                                        
-                                        all_xs.extend(x_fit)
-                                        all_ys.extend(y_fit)
-                                        
-                                        if coeffs[0] > 1e-5: 
-                                            xmin = -coeffs[1] / (2 * coeffs[0])
-                                            ymin = np.polyval(coeffs, xmin)
+                                        res = fit_chi2_parabola_phys(chi2_points)
+                                        if res['coeffs'] is not None:
+                                            w_lo, w_hi = float(np.min(res['ws'])), float(np.max(res['ws']))
+                                            show_star = res['has_vertex'] and res['w_min'] <= 10.0
+                                            if show_star:
+                                                w_left = min(w_lo, res['w_min'])
+                                                w_right = max(w_hi, res['w_min'])
+                                            else:
+                                                w_left, w_right = w_lo, w_hi
+                                            w_span = max(w_right - w_left, 0.05)
+                                            w_grid = np.linspace(max(1.0, w_left - 0.10 * w_span), w_right + 0.10 * w_span, 400)
+                                            x_fit = 1.0 - 1.0 / (w_grid ** 2)
+                                            y_fit = np.polyval(res['coeffs'], w_grid)
 
-                                            ax.plot(x_fit, y_fit, "g-", lw=2, zorder=2, label="Parabolic Fit")
-                                            
-                                           
-                                            if -0.5 <= xmin <= 2.0:
-                                                ax.scatter([xmin], [ymin], c='red', s=140, marker='*', zorder=4, label="Min")
-                                            
-                                            all_xs.append(xmin)
-                                            all_ys.append(ymin)
-                                        else:
-                                            ax.plot(x_fit, y_fit, "r--", lw=2, label="Invalid Fit ")
-                                
-                               
+                                            all_xs.extend(x_fit)
+                                            all_ys.extend(y_fit)
+
+                                            if res['valid']:
+                                                ax.plot(x_fit, y_fit, "g-", lw=2, zorder=2, label="Parabolic Fit")
+                                            else:
+                                                ax.plot(x_fit, y_fit, "r--", lw=2, zorder=2, label="Invalid Fit")
+
+                                            if show_star:
+                                                ax.scatter([res['x_min']], [res['y_min']], c='red', s=150, marker='*', zorder=5, label="Min")
+                                                all_xs.append(res['x_min'])
+                                                all_ys.append(res['y_min'])
+
                                 if all_xs:
-                                    plot_x_max = max(all_xs) * 1.1
-                                    ax.set_xlim(0, plot_x_max if plot_x_max > 0 else x_max_chi_fallback)
-                                    
-                               
+                                    plot_x_max = min(1.02, max(all_xs) * 1.08)
+                                    ax.set_xlim(0.0, plot_x_max if plot_x_max > 0 else x_max_chi_fallback)
+
                                     valid_ys = [y for y in all_ys if np.isfinite(y)]
                                     if valid_ys:
-                                        plot_y_max = max(max(valid_ys) * 1.1, 1.0)
-                                        
-                                        plot_y_min = min(0.0, min(valid_ys) * 1.1) 
+                                        plot_y_max = max(max(valid_ys) * 1.28, 1.0)
+                                        plot_y_min = min(-0.04 * plot_y_max, min(valid_ys) * 1.1)
                                         ax.set_ylim(plot_y_min, plot_y_max)
+                                        ax.axhline(0.0, color='gray', lw=0.8, alpha=0.45, zorder=1)
                                 else:
-                                  
-                                    ax.set_xlim(0, x_max_chi_fallback)
-                                    ax.set_ylim(0, 10.0)
-                                    
-                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$")
+                                    ax.set_xlim(0.0, x_max_chi_fallback)
+                                    ax.set_ylim(0.0, 10.0)
+
+                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=10)
                                 ax.set_ylabel(r"$\chi^2_{\mathrm{binned}}$", fontsize=10)
-                                ax.grid(True, alpha=0.3)
-                                
+                                ax.grid(True)
+
                                 handles, labels = ax.get_legend_handles_labels()
-                                if handles: 
-                                    ax.legend(handles, labels, fontsize=8)
-                                    
+                                by_label = dict(zip(labels, handles))
+                                if by_label:
+                                    ax.legend(by_label.values(), by_label.keys())
+
                                 text_to_show = cluster_state.get('chi2_slider_result', "---")
-                                plt.text(0.5, 0.92, text_to_show, 
-                                        transform=ax.transAxes, 
-                                        fontsize=9, 
-                                        color='green',
+                                if text_to_show.startswith("Best Fit"):
+                                    text_color = '#15803d'
+                                elif text_to_show in ("---", " ---", "Add more points to find the minimum.", "Add points to find the minimum."):
+                                    text_color = '#334155'
+                                else:
+                                    text_color = '#dc2626'
+
+                                plt.text(0.5, 0.95, text_to_show,
+                                        transform=ax.transAxes,
+                                        fontsize=11,
+                                        color=text_color,
                                         fontweight='bold',
                                         horizontalalignment='center',
-                                        verticalalignment='top',     
-                                        bbox=dict(boxstyle='round,pad=0.3', facecolor='white', alpha=0.9, edgecolor='lightgray'))
-                                
+                                        verticalalignment='top',
+                                        bbox=dict(boxstyle='round,pad=0.35', facecolor='white', alpha=0.94, edgecolor='lightgray'))
+
                                 plt.title("χ² Minimization", fontsize=12, fontweight='bold')
                                 plt.tight_layout()
                     
@@ -5487,23 +5537,21 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             cluster_state['chi2_points'].pop(0)
 
                         if len(cluster_state['chi2_points']) == 3:
-                            xs, ys = zip(*cluster_state['chi2_points'])
-                            coeffs = np.polyfit(xs, ys, 2)
-
-                            if coeffs[0] > 1e-5:
-                                xmin = -coeffs[1] / (2 * coeffs[0])
-                                ymin = np.polyval(coeffs, xmin)
-
-                                if xmin < 0:
-                                    cluster_state['chi2_slider_result'] = "Invalid Result: Ratio cannot be negative!"
-                                elif xmin >= 1.0:
-                                    cluster_state['chi2_slider_result'] = "Invalid Result: Ratio cannot exceed 100%!"
-                                elif ymin < 0:
-                                    cluster_state['chi2_slider_result'] = rf"Invalid Fit: $\chi^2_{{\mathrm{{binned,min}}}}<0$ (≈ {ymin:.2f})"
+                            res = fit_chi2_parabola_phys(cluster_state['chi2_points'])
+                            if res['valid']:
+                                cluster_state['chi2_slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {res['x_min']*100:.1f}\%$, $\chi^2_{{\mathrm{{binned,min}}}} \approx {res['y_min']:.2f}$"
+                            elif res['has_vertex']:
+                                val_str = rf"$M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {res['x_min']*100:.1f}\%$, $\chi^2_{{\mathrm{{binned,min}}}} \approx {res['y_min']:.2f}$"
+                                if res['reason'] == 'need_more_dm':
+                                    cluster_state['chi2_slider_result'] = "Try higher DM to surround the min\n" + val_str
+                                elif res['reason'] == 'need_less_dm':
+                                    cluster_state['chi2_slider_result'] = "Try lower DM to surround the min\n" + val_str
+                                elif res['reason'] == 'negative':
+                                    cluster_state['chi2_slider_result'] = "Vertex < 0 (pick closer points)\n" + val_str
                                 else:
-                                    cluster_state['chi2_slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {xmin*100:.1f}\%$, $\chi^2_{{\mathrm{{binned,min}}}} \approx {ymin:.2f}$"
+                                    cluster_state['chi2_slider_result'] = "Surround the minimum!\n" + val_str
                             else:
-                                cluster_state['chi2_slider_result'] = "Invalid shape. Select 3 points that surround the minimum!"
+                                cluster_state['chi2_slider_result'] = rf"Invalid shape (no min) — lowest $\chi^2_{{\mathrm{{binned}}}} \approx {res['min_pt_chi2']:.2f}$"
                         else:
                             cluster_state['chi2_slider_result'] = "Add more points to find the minimum."
 
@@ -6068,27 +6116,27 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         with cluster_popup_container:
                             with ui.row().classes('w-full justify-center gap-8 flex-wrap'):
-                                with ui.pyplot(figsize=(8, 6)):
-                                    import matplotlib.ticker as ticker
-                                    ax = plt.gca()
-                                    ax.hist(v_peculiar, bins=bins, alpha=0.4, color='blue', label='Observations')
-                                    ax.hist(v_bar, bins=bins, weights=pesi, histtype='step', linewidth=2, color='red', label='Baryonic')
-                                    ax.hist(v_sim_tot, bins=bins, weights=pesi, histtype='step', linewidth=3, color='green', label='Total Simulated')
-                                    ax.set_title(f"{os.path.splitext(selected_file)[0]}", fontsize=14, fontweight='bold')
-                                    ax.set_xlabel('Velocity (km/s)', fontsize=12)
-                                    ax.set_ylabel('Number of Galaxies', fontsize=12)
-                                    ax.set_xlim(-x_lim, x_lim)
-                                    ax.legend(fontsize=11)
-                                    ax.grid(True, axis='y', linestyle='--', alpha=0.5)
-                                    ax.xaxis.set_major_formatter(ticker.ScalarFormatter(useMathText=True))
-                                    ax.yaxis.set_major_formatter(ticker.ScalarFormatter(useMathText=True))
-                                    ax.ticklabel_format(style='sci', axis='x', scilimits=(0, 0))
+                                with ui.column().classes('w-full max-w-[820px] shrink-0 plot-card-3d'):
+                                    with ui.pyplot(figsize=(8, 6)).classes('w-full'):
+                                        import matplotlib.ticker as ticker
+                                        ax = plt.gca()
+                                        ax.hist(v_peculiar, bins=bins, alpha=0.4, color='blue', label='Observations')
+                                        ax.hist(v_bar, bins=bins, weights=pesi, histtype='step', linewidth=2, color='red', label='Baryonic')
+                                        ax.hist(v_sim_tot, bins=bins, weights=pesi, histtype='step', linewidth=3, color='green', label='Total Simulated')
+                                        ax.set_title(f"{os.path.splitext(selected_file)[0]}", fontsize=14, fontweight='bold')
+                                        ax.set_xlabel('Velocity (km/s)', fontsize=12)
+                                        ax.set_ylabel('Number of Galaxies', fontsize=12)
+                                        ax.set_xlim(-x_lim, x_lim)
+                                        ax.legend(fontsize=11)
+                                        ax.grid(True, axis='y', linestyle='--', alpha=0.5)
+                                        ax.xaxis.set_major_formatter(ticker.ScalarFormatter(useMathText=True))
+                                        ax.yaxis.set_major_formatter(ticker.ScalarFormatter(useMathText=True))
+                                        ax.ticklabel_format(style='sci', axis='x', scilimits=(0, 0))
                     def open_cluster_analysis_dialog():
                         global cluster_popup_container
                         
                         with ui.dialog() as comp_cluster_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="cluster-main-title"'):
-                            
-                            with ui.column().classes('w-full h-full bg-white'):
+                            with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                                 
                                 with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                     ui.label('Cluster Analysis: Physics & Simulation').classes('text-xl font-bold').props('id="cluster-main-title" role=heading aria-level=2 tabindex=0')
@@ -6107,8 +6155,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                                     tabs.on_value_change(lambda: ui.run_javascript("setTimeout(() => { if(typeof MathJax !== 'undefined') MathJax.typesetPromise(); }, 100)"))
 
-                                with ui.tab_panels(tabs, value=t_virial).classes('w-full h-full p-6 overflow-y-auto bg-gray-50 text-slate-900'):
-                                    
+                                with ui.tab_panels(tabs, value=t_virial).classes('w-full flex-1 min-h-0 p-6 overflow-y-auto bg-gray-50 text-slate-900'):  
                                    
                                     with ui.tab_panel(t_plots).classes('flex flex-col items-center justify-start'):
                                         ui.label("Cluster Analysis Plots").classes("text-2xl font-bold mb-4")
@@ -6692,7 +6739,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                          labels={"M_tot": "Total Mass (M<sub>☉</sub>)", "Perc_DM": "M<sub>DM</sub> / M<sub>tot</sub> (%)"},
                                                          title="Clusters: Dark Matter Fraction vs Total Mass")
                                         fig.update_traces(marker=dict(size=12, line=dict(width=1, color='black')), opacity=0.8)
-                                        ui.plotly(fig).classes('w-full max-w-4xl h-96')
+                                        ui.plotly(fig).classes('w-full max-w-4xl h-96 plot-card-3d')
                                         
                                         ui.element('div').props('role=img tabindex=0 aria-label=Interactive scatter plot showing the dark matter fraction vs total mass for all analyzed clusters')
 

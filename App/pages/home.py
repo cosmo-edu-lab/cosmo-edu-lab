@@ -107,14 +107,14 @@ def create_routes():
           
             module_panels = {
                 1: [
-                    ('intro', 'Structures of Universe', '🌌'),
+                    ('intro', 'Structures of the Universe', '🌌'),
                     ('discovery', 'Discoveries Timeline', '🔭'),
                     ('universe', 'Universe Evolution', '⏳'),
                     ('instrument', 'Observational Methods', '📡'),
                     ('galaxy', 'Galaxies', '🌀'),
                     ('milkyway', 'Milky Way', '🌌'),
                     ('stars', 'Stars', '✨'),
-                    ('particles', 'Fundamental Particles', '⚛️')
+                    ('particles', 'Particles', '⚛️')
                 ],
                 2: [
                     ('kepler', 'Kepler laws planets', '🌍'),
