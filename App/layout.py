@@ -1690,14 +1690,14 @@ def main_layout(title: str):
     Root("Cosmo-Edu Lab "):::rootClass
     
     Mod1("Introduction to Cosmology"):::modClass
-    IC1("<b>IC.1</b> Structures of the Universe"):::panelClass
+    IC1("<b>IC.1</b> Structures of the the Universe"):::panelClass
     IC2("<b>IC.2</b> Astronomical Discoveries"):::panelClass
     IC3("<b>IC.3</b> Universe Timelines"):::panelClass
     IC4("<b>IC.4</b> Observational Instruments"):::panelClass
     IC5("<b>IC.5</b> Galaxies"):::panelClass
     IC6("<b>IC.6</b> Milky Way"):::panelClass
     IC7("<b>IC.7</b> Stars"):::panelClass
-    IC8("<b>IC.8</b> Fundamental Particles"):::panelClass
+    IC8("<b>IC.8</b> Particles"):::panelClass
     
     Mod2("Dark Matter (DM)"):::modClass
     DM1("<b>DM.1</b> Kepler's Laws"):::panelClass

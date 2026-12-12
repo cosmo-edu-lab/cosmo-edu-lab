@@ -785,6 +785,24 @@ mjx-container[display="true"] > svg {
         0 0 24px rgba(59, 130, 246, 0.35),
         inset 0 1px 0 rgba(255, 255, 255, 1);
 }
+.dm-slider-gradient .q-slider__track {
+    height: 8px !important;
+    border-radius: 9999px !important;
+    background: linear-gradient(90deg, #ef4444 0%, #f59e0b 28%, #22c55e 55%, #3b82f6 80%, #8b5cf6 100%) !important;
+    opacity: 0.95 !important;
+}
+.dm-slider-gradient .q-slider__selection {
+    background: transparent !important;
+}
+.dm-slider-gradient .q-slider__thumb {
+    color: #ffffff !important;
+    filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+}
+.dm-slider-gradient .q-slider__pin-value-marker-text,
+.dm-slider-gradient .q-slider__text {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
     </style>
     """)
         
@@ -1034,20 +1052,31 @@ mjx-container[display="true"] > svg {
                 print(f"Error loading planets: {e}")
                 return None
         def set_clean_style():
-            
-            plt.style.use('default') 
+            plt.style.use('default')
             plt.rcParams.update({
                 'figure.facecolor': 'white',
-                'axes.facecolor': '#FAFAFA',
+                'axes.facecolor': '#f8fafc',
+                'axes.spines.top': False,
+                'axes.spines.right': False,
+                'axes.edgecolor': '#475569',
+                'axes.linewidth': 1.1,
+                'axes.labelcolor': '#1e293b',
+                'axes.titlecolor': '#0f172a',
+                'xtick.color': '#334155',
+                'ytick.color': '#334155',
                 'axes.grid': True,
-                'grid.color': '#DDDDDD',     
+                'grid.color': '#cbd5e1',
                 'grid.linestyle': '--',
-                'grid.alpha': 0.7,
-                'axes.edgecolor': '#333333',
-                'axes.linewidth': 1.2,
+                'grid.alpha': 0.55,
+                'legend.fancybox': True,
+                'legend.frameon': True,
+                'legend.facecolor': 'white',
+                'legend.edgecolor': '#cbd5e1',
+                'legend.framealpha': 0.92,
+                'legend.borderpad': 0.45,
                 'font.size': 11,
-                'lines.linewidth': 2.5,      
-                'figure.autolayout': True    
+                'lines.linewidth': 2.5,
+                'figure.autolayout': True,
             })
 
         set_clean_style()
@@ -1814,7 +1843,9 @@ mjx-container[display="true"] > svg {
             'current_galaxy_name': None,
             'selected_file': None,
             'chi2_points': [],      
-            'manual_points': [],    
+            'manual_points': [],
+            'pts_badge': None,
+            
         }
                   
                  
@@ -2587,17 +2618,23 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
 
                     # Pannello galassie
-                    with ui.row().classes('w-full items-center justify-center gap-3 mb-8'):
-                        ui.label("Move the slider to add the dark matter to the simulated velocity curve") \
-                            .props('id=alpha_slider_label aria-live=polite tabindex=0')
-                        gal_dm_badge = ui.html(
-                            'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
-                        ).classes('px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-sm font-medium border border-blue-300')
+                    
+                    with ui.column().classes(
+                        'w-full max-w-5xl mx-auto bg-slate-900/75 backdrop-blur-md '
+                        'border border-slate-600/70 rounded-2xl px-6 pt-3 pb-2 shadow-xl gap-1 mb-2'
+                    ):
+                        with ui.row().classes('w-full items-center justify-center gap-3 mb-6 flex-wrap'):
+                            ui.label("Move the slider to add the dark matter to the simulated velocity curve") \
+                                .classes('text-slate-100 font-medium text-base') \
+                                .props('id=alpha_slider_label aria-live=polite tabindex=0')
+                            gal_dm_badge = ui.html(
+                                'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
+                            ).classes('px-3 py-1 rounded-full bg-blue-500/20 text-blue-100 text-sm font-medium border border-blue-400/50')
 
-                    alpha_slider = aria_slider(
-                        min=0.0, max=2.0, value=0.0, step=0.01,
-                        aria_label="Dark matter fraction control slider"
-                    ).props('aria-describedby=alpha_slider_label label-always label-value="0.0%"')
+                        alpha_slider = aria_slider(
+                            min=0.0, max=2.0, value=0.0, step=0.01,
+                            aria_label="Dark matter fraction control slider"
+                        ).classes('w-full dm-slider-gradient').props('aria-describedby=alpha_slider_label label-always label-value="0.0%"')
                     alpha_slider.bind_value(dialog_dm_slider, 'value')
                     f = float(alpha_slider.value)
                     
@@ -2807,7 +2844,6 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     def plot_chi2_user_curve():
                         chi2_points = gal_state['chi2_points']
                         manual_points = gal_state['manual_points']
-
                         chi2_plot_container.clear()
                         plt.close()
                         with chi2_plot_container:
@@ -2820,7 +2856,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     xs_p, ys_p = zip(*pts)
                                     all_xs.extend(xs_p)
                                     all_ys.extend(ys_p)
-                                    ax.scatter(xs_p, ys_p, s=marker_size, c="blue", alpha=0.75, zorder=3, label="Points")
+                                    ax.scatter(xs_p, ys_p, s=marker_size, c="blue", alpha=0.75, zorder=3, label=f"Points ({len(pts)}/3)")
                                     if len(pts) < 3:
                                         return
                                     res = fit_chi2_parabola_phys(pts)
@@ -2858,8 +2894,20 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 if manual_points and len(manual_points) >= 3:
                                     draw_parabola(manual_points, marker_size=60)
 
+                                if not chi2_points and not (manual_points and len(manual_points) >= 3):
+                                    ax.scatter([], [], s=45, c="blue", alpha=0.75, label="Points (0/3)")
+
+                                dm_curr = None
+                                if gal_state.get('DATA_LOADED') and len(gal_state.get('r_ngc', [])) > 0:
+                                    _, _, _, _, _, _, dm_curr = compute_galaxy_mass_budget(float(alpha_slider.value))
+                                    ax.axvline(dm_curr, color='#0284c7', ls=':', lw=1.8, alpha=0.85, zorder=1, label=f"Slider ({dm_curr*100:.1f}%)")
+                                    ax.plot([dm_curr], [0.0], marker='^', markersize=8, color='#0284c7', transform=ax.get_xaxis_transform(), clip_on=False, zorder=6)
+
                                 if all_xs:
-                                    plot_x_max = min(1.02, max(all_xs) * 1.08)
+                                    max_x_ref = max(all_xs)
+                                    if dm_curr is not None:
+                                        max_x_ref = max(max_x_ref, dm_curr)
+                                    plot_x_max = min(1.02, max_x_ref * 1.08)
                                     ax.set_xlim(0.0, plot_x_max if plot_x_max > 0 else x_max_chi)
 
                                     valid_ys = [y for y in all_ys if np.isfinite(y)]
@@ -3200,8 +3248,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     galaxy_3d_dialog.open()
                                     ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
                                                                
-                                galaxy_img_disp = ui.image().classes('w-full h-28 rounded cursor-pointer hover:scale-105 transition-transform').props('role=button tabindex=0 aria-label="Open 3D Galaxy Model"').on('click', open_galaxy_3d).on('keydown.enter', open_galaxy_3d)
-                                #ui.html("<small class='text-gray-500'><i>Click to enlarge (Ref: ESA Hubble)</i></small>") #ui.html("<small class='text-gray-500'><i>Click to enlarge (Ref: ESA Hubble)</i></small>")
+                                galaxy_img_disp = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open 3D Galaxy Model"').on('click', open_galaxy_3d).on('keydown.enter', open_galaxy_3d)
+                                aria_button("Explore 3D Model", "Open interactive 3D Galaxy model", on_click=open_galaxy_3d, icon="view_in_ar").classes('w-full !bg-indigo-600 hover:!bg-indigo-700 text-white font-bold text-xs py-1 mt-1 rounded-lg shadow-sm').props('dense no-caps')
                                 galaxy_info_content = ui.column().classes('w-full text-sm text-gray-700 gap-0 p-0 m-0')
                             with ui.row().classes('w-full justify-center mt-2 shrink-0'):
                                 aria_button("Image & Table", "table", on_click=table_dialog2.open).classes("!bg-blue-500 text-white font-bold py-1 px-2 rounded mt-auto")
@@ -3302,12 +3350,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 aria_button("χ²", "Open zoomed plot with vertical distance lines and point chi-squared", on_click=open_chi2_lab_dialog) \
     .classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-1 px-2 rounded") \
     .props('no-caps')
-                                aria_button("Add point", "Add point", on_click=lambda: add_chi2_point()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
-                                
-                                aria_button("Reset", "Reset", on_click=lambda: refresh_chi2_plot()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
-                                
-                                aria_button("Tool", "Tool", on_click=lambda:[chi2_input_dialog.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
-                                        
+                                aria_button("Add point", "Add point", on_click=lambda: add_chi2_point()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded")
+                                aria_button("Reset", "Reset", on_click=lambda: refresh_chi2_plot()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded")
+                                aria_button("Tool", "Tool", on_click=lambda:[chi2_input_dialog.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded")
                 
                 
                 
@@ -3389,10 +3434,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 plt.close() 
                                 with ui.pyplot(figsize=(6, 5.2), close=False, clear=True).classes('w-full'):
                                     ax = plt.gca()
-                                    plt.plot(r_ngc, v_baryonic, color='red', linewidth=3.5, alpha=0.8, zorder=2,label=f'Keplerian velocity ')
-                                    plt.plot(r_ngc, v_total_curve, color='green',linewidth=2.0,alpha=0.95, zorder=3,  label="Simulated velocity" )
+                                    plt.fill_between(r_ngc, v_baryonic, v_total_curve, color='green', alpha=0.045, zorder=1)
+                                    plt.plot(r_ngc, v_baryonic, color='red', linewidth=3.5, alpha=0.8, zorder=2, label='Keplerian velocity')
+                                    plt.plot(r_ngc, v_total_curve, color='green', linewidth=2.0, alpha=0.95, zorder=3, label='Simulated velocity')
                                     plt.errorbar(r_ngc, v_obs_ngc, yerr=v_err_ngc, fmt='o', markersize=3.5, color='blue', ecolor='gray', capsize=2, label='Observed velocity', zorder=5)
-                                    
                                     ax.yaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
                                     ax.ticklabel_format(style='sci', axis='y', scilimits=(0,0))
                                     ax.xaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
@@ -3459,10 +3504,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ax.ticklabel_format(style='sci', axis='y', scilimits=(0,0))
                                     ax.xaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
                                     ax.ticklabel_format(style='sci', axis='x', scilimits=(0,0))
-                                    plt.plot(r_ngc, m_baryonic, "r-", lw=3.5, alpha=0.8, zorder=2,label=f"Baryonic mass")
-                                    plt.plot(r_ngc, m_total_obs, "b-", lw=3.5, alpha=0.9, zorder=3, label=f"Total mass")
-                                    plt.plot(r_ngc, m_total_model, "g-", lw=2.0, alpha=0.95, zorder=4, label=f"Simulated mass")
-                                    
+                                    plt.fill_between(r_ngc, m_baryonic, m_total_model, color='green', alpha=0.045, zorder=1)
+                                    plt.plot(r_ngc, m_baryonic, "r-", lw=3.5, alpha=0.8, zorder=2, label="Baryonic mass")
+                                    plt.plot(r_ngc, m_total_obs, "b-", lw=3.5, alpha=0.9, zorder=3, label="Total mass")
+                                    plt.plot(r_ngc, m_total_model, "g-", lw=2.0, alpha=0.95, zorder=4, label="Simulated mass")
                                     
                                    
                                     plt.xlim(x_min_mass, x_max_mass)
@@ -3671,26 +3716,25 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         def initialize_parabolic_points():
                             manual_points = gal_state['manual_points']
+                            gal_state['chi2_points'].clear()
                             parabolic_state["points"].clear()
                             parabolic_state["history"].clear()
                             parabolic_state["plot_points"].clear()
                             parabolic_state["iteration"] = 0
 
                             masses = [input_a.value, input_b.value, input_c.value]
-                            if not all(isinstance(v, (int,float)) for v in masses):
+                            if not all(isinstance(v, (int, float)) for v in masses):
                                 accessible_notify("Insert 3 valid fractions (0 to 1)", type_='warning')
                                 return
-                        
-                            chi2_state['slider_result']= "---"
-                        
+
                             sorted_m = sorted(masses)
-                            if abs(sorted_m[2]-sorted_m[0])/(abs(sorted_m[0])+1e-12)<1e-6:
+                            if abs(sorted_m[2] - sorted_m[0]) / (abs(sorted_m[0]) + 1e-12) < 1e-6:
                                 accessible_notify("Values are too close", type_='warning')
                                 return
-                            
+
                             manual_points.clear()
-                            points = [(m, chi2_function_for_minimization(m)) for m in sorted(masses)]
-                        
+                            points = [(m, chi2_function_for_minimization(m)) for m in sorted_m]
+
                             fa_in.value = points[0][1]
                             fb_in.value = points[1][1]
                             fc_in.value = points[2][1]
@@ -3699,30 +3743,33 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             formula_pts["a"], formula_pts["b"], formula_pts["c"] = points[0][0], points[1][0], points[2][0]
 
                             refresh_formula_from_inputs()
-                        
                             parabolic_state["points"] = points
-                            manual_points.extend(points)
-                        
-                         
+
                             res = fit_chi2_parabola_phys(points)
                             if res['valid']:
                                 result_label.classes(replace="text-green-600 font-bold text-lg my-2")
                                 result_label.set_content(f"Best Fit: M<sub>DM</sub>/M<sub>tot</sub> = {res['x_min']*100:.1f}%, &chi;&sup2;<sub>min</sub> = {res['y_min']:.2f}")
+                                chi2_state['slider_result'] = rf"Best Fit: $M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {res['x_min']*100:.1f}\%$, $\chi^2_{{\min}} \approx {res['y_min']:.2f}$"
                             else:
                                 result_label.classes(replace="text-red-600 font-bold text-lg my-2")
                                 if res['has_vertex']:
                                     vals = f"M<sub>DM</sub>/M<sub>tot</sub> = {res['x_min']*100:.1f}%, &chi;&sup2;<sub>min</sub> = {res['y_min']:.2f}"
+                                    val_str = rf"$M_{{\mathrm{{DM}}}}/M_{{\mathrm{{tot}}}} \approx {res['x_min']*100:.1f}\%$, $\chi^2_{{\min}} \approx {res['y_min']:.2f}$"
                                     if res['reason'] == 'need_more_dm':
                                         result_label.set_content(f"Try higher DM! ({vals})")
+                                        chi2_state['slider_result'] = "Try higher DM to surround the min\n" + val_str
                                     elif res['reason'] == 'need_less_dm':
                                         result_label.set_content(f"Try lower DM! ({vals})")
+                                        chi2_state['slider_result'] = "Try lower DM to surround the min\n" + val_str
                                     elif res['reason'] == 'negative':
                                         result_label.set_content(f"Vertex &lt; 0 — pick closer points ({vals})")
+                                        chi2_state['slider_result'] = "Vertex < 0 (pick closer points)\n" + val_str
                                     else:
                                         result_label.set_content(f"Surround the minimum! ({vals})")
+                                        chi2_state['slider_result'] = "Surround the minimum!\n" + val_str
                                 else:
                                     result_label.set_content(f"Invalid shape (no min) — lowest &chi;&sup2; = {res['min_pt_chi2']:.2f}")
-                        
+                                    chi2_state['slider_result'] = rf"Invalid shape (no min) — lowest $\chi^2 \approx {res['min_pt_chi2']:.2f}$"
                             accessible_notify("Points computed. Check the minimum on the plot.", type_='success')
                             update_displays.refresh()
                             plot_chi2_user_curve()
@@ -4584,6 +4631,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                        <li>The binned Chi-squared (<span class="math">\(\chi^2_{\mathrm{binned}}\)</span>) compares observed galaxy counts (<span class="math">\(O_i\)</span>, blue) and simulated galaxy counts (<span class="math">\(E_i\)</span>, green) across the <span class="math">\(B\)</span> histogram bins, divided by the degrees of freedom (<span class="math">\(\mathrm{dof} = B - 3\)</span>, accounting for mean velocity, dispersion <span class="math">\(\sigma_{\mathrm{sim}}\)</span>, and total galaxy count <span class="math">\(N\)</span>): <span class="math">\(\chi^2_{\mathrm{binned}} = \frac{1}{B - 3}\sum_{i=1}^{B} \frac{(O_i - E_i)^2}{E_i}\)</span>.</li>
 
+                        <li>Click the <b>&chi;&sup2;</b> button below the Chi-Squared plot to open the zoomed vertical histogram showing the vertical differences (<span class="math">\(O_i - E_i\)</span>) in orange. Hover over each bin to inspect its velocity interval, galaxy counts (<span class="math">\(O_i, E_i\)</span>), and individual <span class="math">\(\chi^2\)</span> contribution. Why is <span class="math">\(\Sigma(O_i - E_i) \approx 0\)</span> even when the green distribution does not match the blue one?</li>
                         <li>Select a DM mass value using the slider and click 'Add point' (button below the central plot), repeat three times changing the value.</li>
 
                         <li>A parabola appears with the minimum value. Check the chi2 value obtained as minimum and find the best value to reduce the distance between observations (blue)and predictions(green).</li>
@@ -5390,6 +5438,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         pass
                     def plot_cluster_chi2_curve():
                         cluster_chi2_plot_container.clear()
+                      
                         plt.close()
                         with cluster_chi2_plot_container:
                             with ui.pyplot(figsize=(6, 5.2), close=False, clear=True).classes('w-full'):
@@ -5403,7 +5452,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     xs_p, ys_p = zip(*chi2_points)
                                     all_xs.extend(xs_p)
                                     all_ys.extend(ys_p)
-                                    ax.scatter(xs_p, ys_p, s=45, c="blue", alpha=0.75, zorder=3, label="Points")
+                                    ax.scatter(xs_p, ys_p, s=45, c="blue", alpha=0.75, zorder=3, label=f"Points ({len(chi2_points)}/3)")
 
                                     if len(chi2_points) == 3:
                                         res = fit_chi2_parabola_phys(chi2_points)
@@ -5432,9 +5481,20 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                 ax.scatter([res['x_min']], [res['y_min']], c='red', s=150, marker='*', zorder=5, label="Min")
                                                 all_xs.append(res['x_min'])
                                                 all_ys.append(res['y_min'])
+                                else:
+                                    ax.scatter([], [], s=45, c="blue", alpha=0.75, label="Points (0/3)")
+
+                                dm_curr = None
+                                if len(cluster_state.get('observed_vel', [])) > 0:
+                                    _, _, _, dm_curr, _, _ = compute_cluster_slider_physics(float(dm_slider.value))
+                                    ax.axvline(dm_curr, color='#0284c7', ls=':', lw=1.8, alpha=0.85, zorder=1, label=f"Slider ({dm_curr*100:.1f}%)")
+                                    ax.plot([dm_curr], [0.0], marker='^', markersize=8, color='#0284c7', transform=ax.get_xaxis_transform(), clip_on=False, zorder=6)
 
                                 if all_xs:
-                                    plot_x_max = min(1.02, max(all_xs) * 1.08)
+                                    max_x_ref = max(all_xs)
+                                    if dm_curr is not None:
+                                        max_x_ref = max(max_x_ref, dm_curr)
+                                    plot_x_max = min(1.02, max_x_ref * 1.08)
                                     ax.set_xlim(0.0, plot_x_max if plot_x_max > 0 else x_max_chi_fallback)
 
                                     valid_ys = [y for y in all_ys if np.isfinite(y)]
@@ -5520,11 +5580,12 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         E_arr = np.array(E_merged, dtype=float)
                         O_arr = np.array(O_merged, dtype=float)
-                        if len(E_arr) > 3 and np.all(E_arr > 0):
-                            dof = len(E_arr) - 3
-                            chi2_val = float(np.sum(((O_arr - E_arr) ** 2) / E_arr) / dof)
+                        valid = E_arr > 0
+                        if np.sum(valid) > 0:
+                            dof = max(1, int(np.sum(valid)) - 3)
+                            chi2_val = float(np.sum(((O_arr[valid] - E_arr[valid]) ** 2) / E_arr[valid]) / dof)
                         else:
-                            chi2_val = 0.0
+                            return
                         # 4. Gestione punti e fit parabolico (logica dell'app invariata)
                         is_duplicate = any(abs(x - dm_ratio_display) < 1e-4 for x, y in cluster_state['chi2_points'])
                         if is_duplicate:
@@ -5567,26 +5628,272 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                   
 
                     with ui.column().classes('w-full items-center '):
-                        with ui.column().classes('w-full items-center '):
+                        with ui.column().classes(
+                            'w-full max-w-5xl mx-auto bg-slate-900/75 backdrop-blur-md '
+                            'border border-slate-600/70 rounded-2xl px-6 pt-3 pb-2 shadow-xl gap-1 mb-2'
+                        ):
                             dm_slider_min, dm_slider_max = 0.0, 2.0
-                            with ui.row().classes('w-full items-center justify-center gap-3 mb-8'):
+                            with ui.row().classes('w-full items-center justify-center gap-3 mb-6 flex-wrap'):
                                 ui.label("Move the slider to add dark matter to the simulated velocity distribution in the cluster") \
+                                    .classes('text-slate-100 font-medium text-base') \
                                     .props('id=dm_slider_label')
                                 cluster_dm_badge = ui.html(
                                     'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
-                                ).classes('px-3 py-1 rounded-full bg-blue-100 text-blue-900 text-sm font-medium border border-blue-300')
+                                ).classes('px-3 py-1 rounded-full bg-blue-500/20 text-blue-100 text-sm font-medium border border-blue-400/50')
 
                             dm_slider = aria_slider(
                                 min=dm_slider_min, max=dm_slider_max,
                                 value=0.0, step=0.01,
                                 aria_label="Dark matter fraction control slider"
-                            ).props('aria-describedby=dm_slider_label label-always label-value="0.0%"')
+                            ).classes('w-full dm-slider-gradient').props('aria-describedby=dm_slider_label label-always label-value="0.0%"')
                             dm_slider.bind_value(dialog_cluster_dm_slider, 'value')
-                        
-                        
-                        
+
+                        # --- DIALOG INTERATTIVO CHI-QUADRO BINNED PER CLUSTER ---
+                        with ui.dialog() as cluster_chi2_lab_dialog, ui.card().style(
+                            'width: 1180px; max-width: 95vw; height: 90vh;'
+                        ).classes('p-6 overflow-hidden flex flex-col bg-white').props(
+                            'role=dialog aria-modal=true aria-label="Interactive Cluster binned Chi-squared explorer"'
+                        ):
+                            # Intestazione
+                            with ui.row().classes('w-full justify-between items-center mb-2 shrink-0'):
+                                cluster_chi2_lab_title = ui.html(
+                                    'χ²<sub>binned</sub> Interactive Explorer — Bin Differences (O<sub>i</sub> &minus; E<sub>i</sub>)'
+                                ).classes('text-2xl font-bold text-slate-800')
+                                aria_button('Close', 'close', on_click=cluster_chi2_lab_dialog.close) \
+                                    .classes('!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-6 rounded shadow-md')
+
+                            # Barra controlli speculare a quella delle galassie
+                            with ui.row().classes(
+                                'w-full items-center justify-between gap-4 mb-2 shrink-0 bg-slate-50 pt-8 pb-3 px-4 rounded-xl border border-slate-200 flex-wrap'
+                            ):
+                                with ui.row().classes('items-center gap-4 flex-1 min-w-[320px]'):
+                                    ui.label('Add Dark Matter:').classes('font-bold text-base text-slate-800 whitespace-nowrap')
+                                    cluster_chi2_lab_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
+                                        .classes('flex-1 min-w-[200px]') \
+                                        .props('color=green label-always label-value="0.0%"')
+                                    cluster_chi2_lab_dm_badge = ui.html(
+                                        'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
+                                    ).classes('px-3 py-1 rounded-full bg-green-100 text-green-900 text-sm font-medium border border-green-300 whitespace-nowrap')
+
+                                with ui.row().classes('items-center gap-3'):
+                                    cluster_show_diffs_switch = ui.switch(value=True) \
+                                        .classes('visible-switch') \
+                                        .props('color=green label="Vertical lines: ON"')
+
+                                    aria_button(
+                                        'Add point to χ²', 'Add current slider value to cluster chi-squared plot',
+                                        on_click=lambda: [add_cluster_chi2_point(), accessible_notify('Point added to χ² plot!', type_='success')]
+                                    ).classes('!bg-green-600 hover:!bg-green-800 text-white font-bold py-1.5 px-3 rounded text-sm')
+
+                            # Barra metriche live
+                            cluster_chi2_lab_metrics = ui.html('').classes(
+                                'w-full text-center text-sm bg-blue-50 text-slate-800 py-2 px-3 rounded-lg border border-blue-200 mb-2 shrink-0'
+                            )
+
+                            # Grafico Plotly verticale ingrandito
+                            cluster_chi2_lab_plot = ui.plotly(go.Figure()).classes(
+                                'w-full flex-1 rounded-2xl overflow-hidden shadow-xl border border-slate-200 border-b-4 border-b-slate-300 bg-white'
+                            )
+
+                        # Sincronizzazione bidirezionale con lo slider principale dei cluster
+                        dm_slider.bind_value(cluster_chi2_lab_slider, 'value')
+
+                        def render_cluster_chi2_lab_plot(e=None):
+                            v_peculiar = cluster_state.get('observed_vel_pec', np.array([]))
+                            bins = cluster_state.get('bins', np.array([]))
+                            counts_obs = cluster_state.get('counts_obs', np.array([]))
+                            bin_centers = cluster_state.get('bin_centers', np.array([]))
+                            if len(v_peculiar) == 0 or len(bins) < 2:
+                                return
+
+                            clean_name = clean_dataset_name(cluster_state.get('select', 'Cluster'))
+                            sigma_obs = float(cluster_state.get('sigma_obs', 0.0))
+                            f_val = float(cluster_chi2_lab_slider.value)
+
+                            _, _, _, dm_ratio, _, sigma_sim = compute_cluster_slider_physics(f_val)
+                            dm_pct = dm_ratio * 100.0
+
+                            cluster_chi2_lab_title.set_content(f'χ²<sub>binned</sub> Interactive Explorer — {clean_name}')
+                            cluster_chi2_lab_slider.props(f'label-value="{dm_pct:.1f}%"')
+                            cluster_chi2_lab_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_pct:.1f}%</b>')
+
+                            # Istogramma simulato identico ad add_cluster_chi2_point() (oversampling 100x, seed=42)
+                            oversample = 100
+                            rng = np.random.default_rng(seed=42)
+                            v_sim_tot = rng.normal(loc=0.0, scale=sigma_sim, size=len(v_peculiar) * oversample)
+                            pesi_sim = np.ones_like(v_sim_tot) / oversample
+                            counts_model, _ = np.histogram(v_sim_tot, bins=bins, weights=pesi_sim)
+
+                            # Pooling super-bin (E_i >= 1) con tracciamento degli indici originali per l'hover
+                            groups = [[i] for i in range(len(counts_model))]
+                            E_merged = list(counts_model)
+                            O_merged = list(counts_obs)
+
+                            while len(E_merged) > 4 and min(E_merged) < 1.0:
+                                idx = int(np.argmin(E_merged))
+                                if idx == 0:
+                                    val_e, val_o, grp = E_merged.pop(0), O_merged.pop(0), groups.pop(0)
+                                    E_merged[0] += val_e
+                                    O_merged[0] += val_o
+                                    groups[0] = grp + groups[0]
+                                elif idx == len(E_merged) - 1:
+                                    val_e, val_o, grp = E_merged.pop(-1), O_merged.pop(-1), groups.pop(-1)
+                                    E_merged[-1] += val_e
+                                    O_merged[-1] += val_o
+                                    groups[-1] = groups[-1] + grp
+                                else:
+                                    if E_merged[idx - 1] <= E_merged[idx + 1]:
+                                        val_e, val_o, grp = E_merged.pop(idx), O_merged.pop(idx), groups.pop(idx)
+                                        E_merged[idx - 1] += val_e
+                                        O_merged[idx - 1] += val_o
+                                        groups[idx - 1] = groups[idx - 1] + grp
+                                    else:
+                                        val_e, val_o, grp = E_merged.pop(idx), O_merged.pop(idx), groups.pop(idx)
+                                        E_merged[idx] += val_e
+                                        O_merged[idx] += val_o
+                                        groups[idx] = grp + groups[idx]
+
+                            E_arr = np.array(E_merged, dtype=float)
+                            O_arr = np.array(O_merged, dtype=float)
+                            valid = E_arr > 0
+                            n_superbins = int(np.sum(valid))
+                            dof = max(1, n_superbins - 3)
+                            chi2_binned = float(np.sum(((O_arr[valid] - E_arr[valid]) ** 2) / E_arr[valid]) / dof) if n_superbins > 0 else 0.0
+                            signed_sum = float(np.sum(counts_obs - counts_model))
+
+                            # Etichetta contributo χ² per ogni singolo bin (o super-bin di coda accorpato)
+                            bin_chi2_label = {}
+                            for grp, e_s, o_s in zip(groups, E_merged, O_merged):
+                                c2_s = ((o_s - e_s) ** 2) / e_s if e_s > 0 else 0.0
+                                if len(grp) == 1:
+                                    bin_chi2_label[grp[0]] = f'Bin χ²<sub>i</sub> = {c2_s:.2f}'
+                                else:
+                                    lbl_tail = f'Tail super-bin χ² = {c2_s:.2f} (O<sub>tot</sub>={int(round(o_s))}, E<sub>tot</sub>={e_s:.1f})'
+                                    for bi in grp:
+                                        bin_chi2_label[bi] = lbl_tail
+
+                            cluster_chi2_lab_metrics.set_content(
+                                f'<b>M<sub>DM</sub> / M<sub>tot</sub>:</b> {dm_pct:.1f}% &nbsp;|&nbsp; '
+                                f'<b>&sigma;<sub>obs</sub>:</b> {sigma_obs:.0f} km/s vs <b>&sigma;<sub>sim</sub>:</b> {sigma_sim:.0f} km/s &nbsp;|&nbsp; '
+                                f'<b>&Sigma;(O<sub>i</sub> &minus; E<sub>i</sub>):</b> {signed_sum:+.1f} &nbsp;|&nbsp; '
+                                f'<b>&chi;&sup2;<sub>binned</sub>:</b> <span style="color:#15803d; font-weight:bold;">{chi2_binned:.2f}</span> '
+                                f'<span style="color:#64748b;">(B = {n_superbins}, dof = {dof})</span>'
+                            )
+
+                            bin_width = float(bins[1] - bins[0])
+                            custom_bins = [
+                                [
+                                    f'{float(bins[i]):.0f}',
+                                    f'{float(bins[i + 1]):.0f}',
+                                    f'{int(counts_obs[i])}',
+                                    f'{float(counts_model[i]):.1f}',
+                                    f'{float(counts_obs[i] - counts_model[i]):+.1f}',
+                                    bin_chi2_label.get(i, '—'),
+                                    f'{dm_pct:.1f}',
+                                ]
+                                for i in range(len(bin_centers))
+                            ]
+
+                            hover_tpl = (
+                                '<b>Velocity Bin [%{customdata[0]}, %{customdata[1]}] km/s</b><br>'
+                                'Observed (O<sub>i</sub>) = %{customdata[2]} galaxies<br>'
+                                'Simulated (E<sub>i</sub>) = %{customdata[3]} galaxies<br>'
+                                'ΔN = O<sub>i</sub> − E<sub>i</sub> = %{customdata[4]}<br>'
+                                '<b>%{customdata[5]}</b><br>'
+                                'M<sub>DM</sub> / M<sub>tot</sub> = %{customdata[6]}%<extra></extra>'
+                            )
+
+                            fig = go.Figure()
+
+                            # 1. Istogramma osservato (blu, fisso)
+                            fig.add_trace(go.Bar(
+                                x=bin_centers, y=counts_obs,
+                                width=bin_width * 0.94,
+                                name='Observed galaxies (O<sub>i</sub>)',
+                                marker=dict(color='rgba(59, 130, 246, 0.50)', line=dict(color='#1d4ed8', width=1.2)),
+                                customdata=custom_bins,
+                                hovertemplate=hover_tpl,
+                            ))
+
+                            # 2. Istogramma simulato (verde leggerissimo + bordo netto, parte da barionico e si allarga)
+                            fig.add_trace(go.Bar(
+                                x=bin_centers, y=counts_model,
+                                width=bin_width * 0.94,
+                                name='Simulated galaxies (E<sub>i</sub>)',
+                                marker=dict(color='rgba(34, 197, 94, 0.14)', line=dict(color='#15803d', width=2.5)),
+                                customdata=custom_bins,
+                                hovertemplate=hover_tpl,
+                            ))
+                            # 3. Linee verticali arancioni che evidenziano ΔN_i = O_i − E_i
+                            if cluster_show_diffs_switch.value:
+                                lx, ly = [], []
+                                x_hover, y_hover, custom_hover = [], [], []
+                                for i, (xc, yo, ye) in enumerate(zip(bin_centers, counts_obs, counts_model)):
+                                    if abs(yo - ye) < 0.05:
+                                        continue
+                                    lx.extend([float(xc), float(xc), None])
+                                    ly.extend([float(ye), float(yo), None])
+                                    for frac in (0.25, 0.50, 0.75):
+                                        x_hover.append(float(xc))
+                                        y_hover.append(float(ye + frac * (yo - ye)))
+                                        custom_hover.append(custom_bins[i])
+
+                                fig.add_trace(go.Scatter(
+                                    x=lx, y=ly, mode='lines',
+                                    name='Vertical difference (O<sub>i</sub> − E<sub>i</sub>)',
+                                    line=dict(color='#f97316', width=2.8, dash='dot'),
+                                    hoverinfo='skip',
+                                ))
+
+                                if x_hover:
+                                    fig.add_trace(go.Scatter(
+                                        x=x_hover, y=y_hover, mode='markers',
+                                        showlegend=False,
+                                        marker=dict(size=12, color='rgba(0,0,0,0)', line=dict(width=0)),
+                                        customdata=custom_hover,
+                                        hovertemplate=hover_tpl,
+                                    ))
+
+                            x_lim = float(cluster_state.get('x_lim', 3000.0))
+                            y_max_plot = max(
+                                float(cluster_state.get('y_max', 10.0)),
+                                float(np.max(counts_obs)) * 1.20 if len(counts_obs) > 0 else 10.0,
+                                float(np.max(counts_model)) * 1.10 if len(counts_model) > 0 else 10.0,
+                                5.0
+                            )
+
+                            fig.update_layout(
+                                barmode='overlay',
+                                xaxis_title='Velocity (km/s)',
+                                yaxis_title='Number of Galaxies',
+                                xaxis=dict(range=[-x_lim, x_lim], gridcolor='#e2e8f0', zeroline=True, zerolinecolor='#94a3b8'),
+                                yaxis=dict(range=[0, y_max_plot], gridcolor='#e2e8f0'),
+                                plot_bgcolor='#fafafa',
+                                paper_bgcolor='white',
+                                hovermode='closest',
+                                legend=dict(orientation='h', yanchor='bottom', y=1.02, xanchor='left', x=0),
+                                margin=dict(l=60, r=25, t=40, b=50),
+                                uirevision=clean_name,
+                            )
+                            cluster_chi2_lab_plot.update_figure(fig)
+
+                        def on_cluster_switch_diffs(e=None):
+                            lbl = 'Vertical lines: ON' if cluster_show_diffs_switch.value else 'Vertical lines: OFF'
+                            cluster_show_diffs_switch.props(f'label="{lbl}"')
+                            cluster_show_diffs_switch.update()
+                            render_cluster_chi2_lab_plot()
+
+                        async def open_cluster_chi2_lab_dialog():
+                            render_cluster_chi2_lab_plot()
+                            cluster_chi2_lab_dialog.open()
+                            await asyncio.sleep(0.1)
+                            ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
+
+                        cluster_chi2_lab_slider.on('update:model-value', render_cluster_chi2_lab_plot)
+                        cluster_show_diffs_switch.on_value_change(on_cluster_switch_diffs)
+                        cluster_chi2_lab_dialog.on('hide', lambda: refresh_cluster_plots(full_anim=False))
+
                         with ui.row().classes('w-full items-stretch justify-between no-wrap gap-2 px-2'):
-                    
                       
                             with ui.column().classes('w-[300px] flex-shrink-0 p-2 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
                             
@@ -5600,7 +5907,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         cluster_3d_dialog.open()
                                         ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
                                         
-                                    cluster_img_display = ui.image().classes('w-full h-28 rounded cursor-pointer hover:scale-105 transition-transform').props('role=button tabindex=0 aria-label="Open 3D Cluster Model"').on('click', open_cluster_3d).on('keydown.enter', open_cluster_3d)
+                                    cluster_img_display = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open 3D Cluster Model"').on('click', open_cluster_3d).on('keydown.enter', open_cluster_3d)
+                                    aria_button("Explore 3D Model", "Open interactive 3D Cluster model", on_click=open_cluster_3d, icon="view_in_ar").classes('w-full !bg-indigo-600 hover:!bg-indigo-700 text-white font-bold text-xs py-1 mt-1 rounded-lg shadow-sm').props('dense no-caps')
                                     cluster_info_content = ui.column().classes('w-full text-sm text-gray-700 gap-0 p-0 m-0')
                                 
                                 with ui.row().classes('w-full justify-center mt-2 shrink-0'):
@@ -5709,10 +6017,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 plot_cluster_chi2_curve() 
                                 
                                 with ui.row().classes("w-full justify-center mt-2"):
-                                    
-                                    aria_button("Add point", "Add point", on_click=lambda: add_cluster_chi2_point()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
-                                    aria_button("Reset", "Reset", on_click=lambda: refresh_cluster_chi2_plot()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded ")
-                                    
+                                    aria_button("χ²", "Open zoomed histogram with vertical bin differences and chi-squared", on_click=open_cluster_chi2_lab_dialog) \
+                                        .classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-1 px-2 rounded") \
+                                        .props('no-caps')
+                                    aria_button("Add point", "Add point", on_click=lambda: add_cluster_chi2_point()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded")
+                                    aria_button("Reset", "Reset", on_click=lambda: refresh_cluster_chi2_plot()).classes("!bg-green-600 text-white font-bold py-1 px-2 rounded")
                     def refresh_cluster_plots(full_anim=False):
                            
                         
@@ -6008,6 +6317,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     v_bar_hist, pesi_over,
                                     v_dm_hist, pesi_over
                                 )
+
+                            plot_cluster_chi2_curve()
 
                         except Exception as ex:
                             print(f"Error in update_coma_histogram_v2: {ex}")

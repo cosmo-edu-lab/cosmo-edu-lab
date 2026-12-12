@@ -360,6 +360,18 @@ def create_page():
     display: block;
     border-radius: 12px;
 }
+@keyframes memoryCardFlip {
+    0% { transform: perspective(600px) rotateY(90deg) scale(0.95); opacity: 0.6; }
+    100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+}
+.memory-card-flip {
+    animation: memoryCardFlip 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    transform-style: preserve-3d;
+}
+.memory-card-matched {
+    border: 3px solid #34d399 !important;
+    box-shadow: 0 0 14px rgba(52, 211, 153, 0.85), 0 0 28px rgba(16, 185, 129, 0.45) !important;
+}
     </style>
     """)
 
@@ -1324,47 +1336,55 @@ def create_page():
                                 ui.html(sub_html).classes('text-md text-white-500 mt-1 leading-none text-center')
                                 
                                 drop_zone = ui.row().classes(
-                    "gap-2 mt-2 flex-wrap items-start justify-center w-full flex-grow h-full min-h-[80px] p-2 rounded bg-gray-50/50 border-2 border-dashed border-gray-300"
+                    "gap-2 mt-2 flex-wrap items-start justify-center w-full flex-grow h-full min-h-[80px] p-2 rounded bg-gray-50/50 border-2 border-dashed border-gray-300 transition-all duration-150"
                 )
-                                
+
                                 js_logic = (
                                     f'ondragover="event.preventDefault();" '
+                                    f'ondragenter="event.preventDefault(); this.classList.add(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-100/70\', \'border-cyan-500\');" '
+                                    f'ondragleave="this.classList.remove(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-100/70\', \'border-cyan-500\');" '
                                     f'ondrop="event.preventDefault(); '
+                                    f'this.classList.remove(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-100/70\', \'border-cyan-500\'); '
                                     f'if(!window.gameRunning) {{ '
-                                    f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Premi START prima di giocare!\', color: \'warning\', position: \'top\' }}); }} '
+                                    f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Press START before playing!\', color: \'warning\', position: \'top\' }}); }} '
                                     f'  return; '
                                     f'}} '
-                                    f'const data=JSON.parse(event.dataTransfer.getData(\'application/json\')); '
-                                    f'const size=parseFloat(data.size); '
+                                    f'const rawData = event.dataTransfer.getData(\'application/json\'); '
+                                    f'if(!rawData) return; '
+                                    f'const data = JSON.parse(rawData); '
+                                    f'const size = parseFloat(data.size); '
+                                    f'if(!window.placedScales) window.placedScales = []; '
+                                    f'if(window.placedScales.includes(data.safe_id)) return; '
                                     f'if(size < {min_s} || size > {max_s}) {{ '
                                     f'  window.gameScore -= 0.25; document.getElementById(\'score_display\').innerText = \'Score: \' + window.gameScore; '
                                     f'  if(window.Quasar && window.Quasar.Notify) {{ '
                                     f'    window.Quasar.Notify.create({{ message: data.title + \' does not belong here!\', color: \'negative\', position: \'top\', icon: \'warning\' }}); '
                                     f'  }} return; '
                                     f'}} '
+                                    f'window.placedScales.push(data.safe_id); '
                                     f'window.gameScore += 1; document.getElementById(\'score_display\').innerText = \'Score: \' + window.gameScore; '
-                                    
-                                    # 1. MESSAGGIO VERDE (Corretto: rimosse tutte le doppie virgolette)
+
                                     f'let km = size.toExponential(2); '
                                     f'let au = (size / 1.496e8).toExponential(2); '
                                     f'let ly = (size / 9.461e12).toExponential(2); '
                                     f'let pc = (size / 3.086e13).toExponential(2); '
-                                    f'let successMsg = \'✅ \' + data.title + \' posizionato/a! \' + km + \' km | \' + au + \' AU | \' + ly + \' ly | \' + pc + \' pc\'; '
+                                    f'let successMsg = \'✅ \' + data.title + \' located! \' + km + \' km | \' + au + \' AU | \' + ly + \' ly | \' + pc + \' pc\'; '
                                     f'if(window.Quasar && window.Quasar.Notify) {{ '
                                     f'  window.Quasar.Notify.create({{ message: successMsg, color: \'positive\', position: \'top\', timeout: 6000 }}); '
                                     f'}} '
-                                    
-                                    # CONTROLLO FINE GIOCO
+
                                     f'window.itemsPlaced += 1; '
+                                    f'const spEl = document.getElementById(\'scales_placed\'); if(spEl) spEl.innerText = \'Placed: \' + window.itemsPlaced + \' / 24\'; '
                                     f'if(window.itemsPlaced === 24) {{ '
                                     f'  window.gameRunning = false; '
+                                    f'  const stopBtn = document.getElementById(\'stop_scales_btn\'); if(stopBtn) stopBtn.click(); '
+                                    f'  const rank = window.gameScore >= 22 ? \'🥇 Cosmic Master\' : (window.gameScore >= 18 ? \'🥈 Astrophysicist\' : \'🥉 Space Explorer\'); '
                                     f'  if(window.Quasar && window.Quasar.Notify) {{ '
-                                    f'    window.Quasar.Notify.create({{ message: \'End Game! All scales completed 🌌\', color: \'positive\', position: \'center\', timeout: 0, actions: [{{icon: \'close\', color: \'white\'}}] }}); '
+                                    f'    window.Quasar.Notify.create({{ message: \'End Game! All scales completed 🌌 — Rank: \' + rank + \' (Score: \' + window.gameScore + \')\', color: \'positive\', position: \'center\', timeout: 0, actions: [{{icon: \'close\', color: \'white\'}}] }}); '
                                     f'  }} '
                                     f'}} '
-                                    
-                                    # 2. MINIATURA ORIZZONTALE (Corretto: rimosse tutte le doppie virgolette)
-                                    f'const scale=Math.max(55, Math.min(110, size/{max_s}*100)); ' 
+
+                                    f'const scale=Math.max(55, Math.min(110, size/{max_s}*100)); '
                                     f'const col=document.createElement(\'div\'); '
                                     f'col.style.display=\'flex\'; col.style.flexDirection=\'column\'; col.style.alignItems=\'center\'; col.style.margin=\'4px\'; '
                                     f'const img=document.createElement(\'img\'); '
@@ -1372,16 +1392,15 @@ def create_page():
                                     f'const lbl=document.createElement(\'div\'); lbl.innerText=data.title; lbl.style.fontSize=\'10px\'; lbl.style.fontWeight=\'bold\'; lbl.style.textAlign=\'center\'; lbl.style.color=\'#333\'; lbl.style.maxWidth= scale + \'px\'; lbl.style.lineHeight=\'1.1\'; lbl.style.marginTop=\'4px\'; '
                                     f'col.appendChild(img); col.appendChild(lbl); '
                                     f'this.appendChild(col); '
-                                    
-                                    # 3. MANTIENI CLICCABILE E CONTORNO VERDE
+
                                     f'const sourceImg = document.getElementById(\'img-\' + data.safe_id); '
                                     f'if(sourceImg) {{ '
+                                    f'  sourceImg.setAttribute(\'draggable\', \'false\'); '
                                     f'  sourceImg.style.opacity = \'0.6\'; '
                                     f'  sourceImg.style.filter = \'grayscale(0.5)\'; '
-                                    f'  sourceImg.style.border = \'4px solid #22c55e\'; ' 
+                                    f'  sourceImg.style.border = \'4px solid #22c55e\'; '
                                     f'}}"'
                                 )
-                                # ----------------------------------------------------
                                 drop_zone.props(js_logic)
                     
                     ui.timer(0.1, update_math, once=True)
@@ -1459,11 +1478,12 @@ def create_page():
                     ui.label("🎮 AstroScales: Cosmic Structures").classes("text-3xl md:text-4xl font-bold text-yellow-400 mb-4 text-center drop-shadow-md uppercase tracking-wider").props('role=heading aria-level=2 tabindex=0')
                     
                     
-                    with ui.row().classes('w-full max-w-[800px] justify-between bg-slate-800 p-4 rounded-lg border border-slate-500 mb-6 shadow-inner items-center'):
-                        global global_notification_area
-                        global_notification_area = ui.column().classes('w-full min-h-[60px] items-center justify-center mb-2')
+                    global global_notification_area
+                    global_notification_area = ui.column().classes('w-full items-center justify-center')
+                    with ui.row().classes('w-full max-w-[900px] justify-between bg-slate-800 px-5 py-3 rounded-xl border border-slate-500 mb-6 shadow-inner items-center flex-wrap gap-3'):
                         time_label = ui.label('Time: 0s').classes('text-xl text-white font-bold w-24')
                         ui.html('<div id="score_display" class="text-xl font-bold w-32 text-center text-green-400">Score: 0</div>')
+                        ui.html('<div id="scales_placed" class="text-xl font-bold w-36 text-center text-cyan-300">Placed: 0 / 24</div>')
 
                         def update_timer():
                             if timer_state['running']:
@@ -1477,29 +1497,35 @@ def create_page():
                             timer_state['running'] = True
                             timer_state['started'] = True
                             time_label.set_text("Time: 0s")
-                            ui.run_javascript("window.gameRunning = true; window.gameScore = 0; document.getElementById('score_display').innerText = 'Score: 0';")
+                            ui.run_javascript(
+                                "window.gameRunning = true; window.gameScore = 0; window.itemsPlaced = 0; window.placedScales = []; "
+                                "document.getElementById('score_display').innerText = 'Score: 0'; "
+                                "document.getElementById('scales_placed').innerText = 'Placed: 0 / 24';"
+                            )
                             random.shuffle(IMAGES_MACRO)
                             render_astroscales_board.refresh()
 
                         def stop_game():
                             timer_state['running'] = False
                             ui.run_javascript("window.gameRunning = false;")
-                            
+
+                        def reset_game():
+                            stop_game()
+                            timer_state['time'] = 0
+                            timer_state['started'] = False
+                            time_label.set_text('Time: 0s')
+                            ui.run_javascript(
+                                "window.gameScore = 0; window.itemsPlaced = 0; window.placedScales = []; "
+                                "document.getElementById('score_display').innerText = 'Score: 0'; "
+                                "document.getElementById('scales_placed').innerText = 'Placed: 0 / 24';"
+                            )
+                            random.shuffle(IMAGES_MACRO)
+                            render_astroscales_board.refresh()
+
                         with ui.row().classes('gap-4'):
                             aria_button("Start", "start game", on_click=start_game).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105 animate-pulse")
-                            aria_button("Stop", "stop game", on_click=stop_game).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
-                            aria_button("Reset", "reset", on_click=lambda: (
-                                timer_state.update({'time': 0, 'started': False}),
-                                stop_game(),
-                                time_label.set_text('Time: 0s'),
-                                ui.run_javascript("window.gameScore = 0; document.getElementById('score_display').innerText = 'Score: 0';"),
-                                ui.run_javascript('document.querySelectorAll("[id^=\'img-\']").forEach(img => {img.style.opacity = "1"; img.style.filter = "none"; img.style.border = "none"; img.style.pointerEvents = "auto"})'),
-                                random.shuffle(IMAGES_MACRO),
-                                render_astroscales_board.refresh(),
-                                render_drop_column.refresh(),
-                                ui.timer(0.2, update_math, once=True)
-                            )).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
-
+                            aria_button("Stop", "stop game", on_click=stop_game).props('id="stop_scales_btn"').classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
+                            aria_button("Reset", "reset", on_click=reset_game).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
                     @ui.refreshable
                     def render_astroscales_board():
                         if not timer_state.get('started', False):
@@ -2732,11 +2758,13 @@ def create_page():
                 with ui.column().classes('w-full p-8 bg-slate-900 rounded-xl shadow-2xl border border-slate-600 flex flex-col items-center mt-8 mb-12'):
                     ui.label("🎮 AstroParticles: Challenge").classes("text-3xl md:text-4xl font-bold text-yellow-400 mb-4 text-center drop-shadow-md uppercase tracking-wider").props('role=heading aria-level=2 tabindex=0')
                     
-                    with ui.row().classes('w-full max-w-[800px] justify-between bg-slate-800 p-4 rounded-lg border border-slate-500 mb-6 shadow-inner items-center'):
-                        global global_notification_area
-                        global_notification_area = ui.column().classes('w-full min-h-[60px] items-center justify-center mb-2')
+                    global global_notification_area
+                    global_notification_area = ui.column().classes('w-full items-center justify-center')
+                    with ui.row().classes('w-full max-w-[900px] justify-between bg-slate-800 px-5 py-3 rounded-xl border border-slate-500 mb-6 shadow-inner items-center flex-wrap gap-3'):
+                        total_pool_balls = len(pool_items)
                         time_label = ui.label('Time: 0s').classes('text-xl text-white font-bold w-24')
                         ui.html('<div id="particle_score" class="text-xl font-bold w-32 text-center text-green-400">Score: 0</div>')
+                        ui.html(f'<div id="particles_placed" class="text-xl font-bold w-36 text-center text-cyan-300">Placed: 0 / {total_pool_balls}</div>')
 
                         def update_timer():
                             if timer_state['running']:
@@ -2749,7 +2777,7 @@ def create_page():
                             timer_state['running'] = True
                             timer_state['started'] = True
                             time_label.set_text("Time: 0s")
-                            ui.run_javascript("window.particleGameRunning = true; window.particleScore = 0; window.particlesPlaced = 0; window.placedParticleCats = {}; document.getElementById('particle_score').innerText = 'Score: 0';")
+                            ui.run_javascript(f"window.particleGameRunning = true; window.particleScore = 0; window.particlesPlaced = 0; window.placedParticleCats = {{}}; document.getElementById('particle_score').innerText = 'Score: 0'; document.getElementById('particles_placed').innerText = 'Placed: 0 / {total_pool_balls}';")
                             render_game.refresh()
 
                         def stop_game():
@@ -2758,15 +2786,14 @@ def create_page():
 
                         with ui.row().classes('gap-4'):
                             aria_button("Start", "start", on_click=start_game).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105 animate-pulse")
-                            aria_button("Stop", "stop", on_click=stop_game).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
+                            aria_button("Stop", "stop", on_click=stop_game).props('id="stop_particles_btn"').classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
                             aria_button("Reset", "reset", on_click=lambda: (
                                 stop_game(),
                                 timer_state.update({'time': 0, 'started': False}),
                                 time_label.set_text("Time: 0s"),
-                                ui.run_javascript("window.particleScore = 0; document.getElementById('particle_score').innerText = 'Score: 0';"),
+                                ui.run_javascript(f"window.particleScore = 0; window.particlesPlaced = 0; window.placedParticleCats = {{}}; document.getElementById('particle_score').innerText = 'Score: 0'; document.getElementById('particles_placed').innerText = 'Placed: 0 / {total_pool_balls}';"),
                                 render_game.refresh()
                             )).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-6 rounded-full shadow-lg transition-transform hover:scale-105")
-
                     @ui.refreshable
                     def render_game():
                         if not timer_state.get('started', False):
@@ -2790,10 +2817,13 @@ def create_page():
                                 for box_name in CATEGORIES:
                                     with ui.card().classes('bg-slate-700 border-2 border-dashed border-slate-400 rounded-lg p-2 min-h-[140px] flex flex-col items-center shadow-lg'):
                                         ui.label(box_name).classes('text-sm font-bold text-white mb-2 uppercase tracking-wide border-b border-slate-500 w-full text-center pb-1')
-                                        drop_zone = ui.row().classes('w-full h-full flex-wrap gap-1 justify-center items-start content-start min-h-[100px]')
+                                        drop_zone = ui.row().classes('w-full h-full flex-wrap gap-1 justify-center items-start content-start min-h-[100px] rounded transition-all duration-150')
                                         js_logic = (
                                             f'ondragover="event.preventDefault();" '
+                                            f'ondragenter="event.preventDefault(); this.classList.add(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-500/20\');" '
+                                            f'ondragleave="this.classList.remove(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-500/20\');" '
                                             f'ondrop="event.preventDefault(); '
+                                            f'this.classList.remove(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-500/20\'); '
                                             f'if(!window.particleGameRunning) {{ '
                                             f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Press START to play!\', color: \'warning\', position: \'top\' }}); }} '
                                             f'  return; '
@@ -2828,10 +2858,13 @@ def create_page():
                                             
                                             f'const sourceBall = document.getElementById(data.uid); '
                                             f'window.particlesPlaced += 1; '
-                                            f'if(window.particlesPlaced === 13) {{ '
+                                            f'const ppEl = document.getElementById(\'particles_placed\'); if(ppEl) ppEl.innerText = \'Placed: \' + window.particlesPlaced + \' / {len(pool_items)}\'; '
+                                            f'if(window.particlesPlaced === {len(pool_items)}) {{ '
                                             f'  window.particleGameRunning = false; '
+                                            f'  const spBtn = document.getElementById(\'stop_particles_btn\'); if(spBtn) spBtn.click(); '
+                                            f'  const pRank = window.particleScore >= 23 ? \'🥇 Quantum Master\' : (window.particleScore >= 18 ? \'🥈 Particle Physicist\' : \'🥉 Lab Explorer\'); '
                                             f'  if(window.Quasar && window.Quasar.Notify) {{ '
-                                            f'    window.Quasar.Notify.create({{ message: \'End Game! Quantum Mastery Achieved ⚛️\', color: \'positive\', position: \'center\', timeout: 0, actions: [{{icon: \'close\', color: \'white\'}}] }}); '
+                                            f'    window.Quasar.Notify.create({{ message: \'End Game! Quantum Mastery ⚛️ — Rank: \' + pRank + \' (Score: \' + window.particleScore + \')\', color: \'positive\', position: \'center\', timeout: 0, actions: [{{icon: \'close\', color: \'white\'}}] }}); '
                                             f'  }} '
                                             f'}} '
                                             f'if(sourceBall) {{ sourceBall.style.visibility = \'hidden\'; sourceBall.style.pointerEvents = \'none\'; }}"'
@@ -4430,9 +4463,9 @@ namelength=-1,
                 with ui.column().classes('w-full p-8 bg-slate-900 rounded-xl shadow-2xl border border-slate-600 flex flex-col items-center mt-8 mb-12'):
                     ui.label("🎮 AstroStars: Roleplay").classes("text-3xl md:text-4xl font-bold text-yellow-400 mb-4 text-center drop-shadow-md uppercase tracking-wider").props('role=heading aria-level=2 tabindex=0')
                     
-                    with ui.row().classes('w-full max-w-[800px] justify-between bg-slate-800 p-4 rounded-lg border border-slate-500 mb-6 shadow-inner items-center'):
-                        global global_notification_area
-                        global_notification_area = ui.column().classes('w-full min-h-[60px] items-center justify-center mb-2')
+                    global global_notification_area
+                    global_notification_area = ui.column().classes('w-full items-center justify-center')
+                    with ui.row().classes('w-full max-w-[800px] justify-between bg-slate-800 px-5 py-3 rounded-xl border border-slate-500 mb-6 shadow-inner items-center flex-wrap gap-3'):
                         lbl_time = ui.label('Time: 0s').classes('text-xl text-white font-bold w-24')
                         lbl_score = ui.label('Score: 0').classes('text-xl text-green-400 font-bold w-32 text-center').props('aria-live=polite')
                         
@@ -4442,11 +4475,7 @@ namelength=-1,
                                 lbl_time.set_text(f"Time: {game_state['time']}s")
                         ui.timer(1.0, game_tick)
                         
-                    def game_tick():
-                        if game_state['running']:
-                            game_state['time'] += 1
-                            lbl_time.set_text(f"Time: {game_state['time']}s")
-                    ui.timer(1.0, game_tick)
+                  
                     
                     def start_game():
                         import random
@@ -4492,22 +4521,39 @@ namelength=-1,
                     @ui.refreshable
                     def render_game_ui():
                         import random
+                        if game_state['path'] and game_state['step'] >= len(game_state['path']):
+                            final_name = node_names[game_state['path'][-1]]
+                            rank = "🥇 Stellar Master" if game_state['score'] >= 4 else ("🥈 Astrophysicist" if game_state['score'] >= 3 else "🥉 Space Explorer")
+                            with ui.row().classes('w-full justify-center items-center flex-wrap gap-2 mt-4 mb-4'):
+                                for idx_p, pid in enumerate(game_state['path']):
+                                    ui.label(node_names[pid]).classes('px-3 py-1 rounded-full bg-emerald-600/90 text-white text-sm font-bold shadow')
+                                    if idx_p < len(game_state['path']) - 1:
+                                        ui.label('➔').classes('text-emerald-400 font-bold')
+                            ui.label(f"Evolution Complete! Final remnant: {final_name}").classes("text-3xl text-green-400 font-bold text-center mt-2").props('role=alert aria-live=assertive')
+                            ui.label(f"Rank: {rank} | Score: {game_state['score']} | Time: {game_state['time']}s").classes("text-xl text-yellow-300 font-bold text-center mt-2")
+                            return
+
                         if not game_state['running']:
                             ui.label("Awaiting birth in the stellar nursery... Press Start!").classes("text-slate-400 italic text-center mt-4 text-xl")
                             return
-                        
-                        if game_state['step'] >= len(game_state['path']):
-                            ui.label("Evolution Complete!").classes("text-4xl text-green-400 font-bold text-center mt-6").props('role=alert aria-live=assertive')
-                            ui.label("You have reached your final destiny in the cosmos. 🌌").classes("text-white text-center mt-3 text-2xl")
-                            return
-                    
+
                         current_phase_id = game_state['path'][game_state['step'] - 1]
                         current_phase_name = node_names[current_phase_id]
-                        
-                        ui.label(f"Your Mass: {game_state['mass']} M☉").classes("text-3xl text-orange-400 font-bold text-center mb-4 bg-slate-800 px-8 py-3 rounded-lg border-2 border-orange-500 shadow-lg")
-                        ui.label(f"Current Phase: {current_phase_name}").classes("text-2xl text-cyan-300 font-bold text-center mb-6").props('aria-live=polite')
+
+                        ui.label(f"Your Mass: {game_state['mass']} M☉").classes("text-3xl text-orange-400 font-bold text-center mb-3 bg-slate-800 px-8 py-3 rounded-lg border-2 border-orange-500 shadow-lg")
+
+                        # Catena evolutiva sbloccata passo dopo passo
+                        with ui.row().classes('w-full justify-center items-center flex-wrap gap-2 mb-4'):
+                            for idx_p in range(game_state['step']):
+                                pid = game_state['path'][idx_p]
+                                is_curr = (idx_p == game_state['step'] - 1)
+                                pill_cls = 'bg-cyan-500 text-slate-950 ring-2 ring-cyan-200' if is_curr else 'bg-slate-700 text-slate-200'
+                                ui.label(node_names[pid]).classes(f'px-3 py-1 rounded-full text-sm font-bold shadow {pill_cls}')
+                                ui.label('➔').classes('text-slate-400 font-bold')
+                            ui.label('?').classes('px-3.5 py-1 rounded-full bg-amber-500/20 border-2 border-dashed border-amber-400 text-amber-300 text-sm font-bold')
+
+                        ui.label(f"Current Phase: {current_phase_name}").classes("text-2xl text-cyan-300 font-bold text-center mb-4").props('aria-live=polite')
                         ui.label("Select your NEXT evolutionary phase:").classes("text-gray-200 mb-6 text-center text-xl")
-                        
                       
                         correct_id = game_state['path'][game_state['step']]
                         all_ids = list(node_names.keys())
@@ -4667,17 +4713,32 @@ namelength=-1,
                 KPC_TO_PX = IMG_PIXEL_SIZE / REAL_WIDTH_KPC 
                 CENTER_PX = IMG_PIXEL_SIZE / 2.0
 
+                earth_state = {'attempts': 0}
                 with ui.column().classes('w-full max-w-[1000px] mx-auto p-8 bg-slate-900 rounded-xl shadow-2xl border border-slate-600 flex flex-col items-center mt-8 mb-6'):
-                    ui.label("🎮 AstroEarth: Locate the Solar System").classes("text-3xl md:text-4xl font-bold text-yellow-400 mb-6 text-center drop-shadow-md uppercase tracking-wider").props('role=heading aria-level=2 tabindex=0')
+                    ui.label("🎮 AstroEarth: Locate the Solar System").classes("text-3xl md:text-4xl font-bold text-yellow-400 mb-4 text-center drop-shadow-md uppercase tracking-wider").props('role=heading aria-level=2 tabindex=0')
                     global global_notification_area
-                    global_notification_area = ui.column().classes('w-full min-h-[60px] items-center justify-center mb-2')
+                    global_notification_area = ui.column().classes('w-full items-center justify-center')
+
+                    with ui.row().classes('w-full max-w-[800px] justify-between items-center bg-slate-800 px-5 py-3 rounded-xl border border-slate-500 mb-4 shadow-inner'):
+                        earth_attempts_lbl = ui.label('Attempts: 0').classes('text-xl text-cyan-300 font-bold')
+                        earth_rank_lbl = ui.label('Target: ~8.2 kpc (Orion Arm)').classes('text-sm text-slate-300 italic')
+
+                        def reset_earth_map():
+                            earth_state['attempts'] = 0
+                            earth_attempts_lbl.set_text('Attempts: 0')
+                            earth_rank_lbl.set_text('Target: ~8.2 kpc (Orion Arm)')
+                            interactive_img.content = ''
+                            feedback_label.set_text('Click on the map to find Earth!')
+                            feedback_label.classes(replace='absolute top-4 left-4 z-10 bg-black/80 text-white px-4 py-2 rounded font-mono text-base border-l-4 border-slate-500')
+
+                        aria_button("Reset Map", "Reset Milky Way map", on_click=reset_earth_map).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-1.5 px-5 rounded-full shadow")
+
                     img_container = ui.element('div').classes('relative rounded-xl shadow-2xl border-4 border-slate-800 cursor-crosshair shrink bg-black')
                     img_container.style(f'width: {IMG_PIXEL_SIZE}px; max-width: 100%; aspect-ratio: 1/1;')
-                    
+
                     with img_container:
-                        src_img = '/images/MKW.jpg' 
-                        feedback_label = ui.label('Click on the map to find Earth!').classes('absolute top-4 left-4 z-10 bg-black/80 text-white px-4 py-2 rounded font-mono text-lg border-l-4 border-slate-500')
-                        
+                        src_img = '/images/MKW.jpg'
+                        feedback_label = ui.label('Click on the map to find Earth!').classes('absolute top-4 left-4 z-10 bg-black/80 text-white px-4 py-2 rounded font-mono text-base border-l-4 border-slate-500')
                         def on_click(e: MouseEventArguments):
                                  
                             click_x, click_y = e.image_x, e.image_y
@@ -4748,6 +4809,14 @@ namelength=-1,
                             '''
 
                             
+                            earth_state['attempts'] += 1
+                            earth_attempts_lbl.set_text(f"Attempts: {earth_state['attempts']}")
+                            border_cls = 'border-green-400 text-green-300' if '✅' in status else ('border-yellow-400 text-yellow-200' if '⚠️' in status else ('border-red-400 text-red-200' if '🔥' in status else 'border-blue-400 text-blue-200'))
+                            feedback_label.set_text(f"{status} ({r_kpc:.1f} kpc)")
+                            feedback_label.classes(replace=f'absolute top-4 left-4 z-10 bg-black/85 px-4 py-2 rounded font-mono text-base border-l-4 {border_cls}')
+                            if '✅' in status:
+                                e_rank = '🥇 Master Navigator' if earth_state['attempts'] <= 2 else ('🥈 Galactic Explorer' if earth_state['attempts'] <= 5 else '🥉 Space Traveler')
+                                earth_rank_lbl.set_text(f"Mission Complete! {e_rank}")
                             interactive_img.content = svg_content
                             accessible_notify(msg, type='positive' if "✅" in status else 'warning')
 
@@ -5504,11 +5573,12 @@ namelength=-1,
                 with ui.column().classes('w-full p-8 bg-slate-900 rounded-xl shadow-2xl border border-slate-600 flex flex-col items-center mt-8 mb-12'):
                     ui.label("🎮 AstroMemory: Galaxy Morphology").classes("text-3xl md:text-4xl font-bold text-yellow-400 mb-4 text-center drop-shadow-md uppercase tracking-wider").props('role=heading aria-level=2 tabindex=0')
                     
-                    with ui.row().classes('w-full max-w-[800px] justify-between bg-slate-800 p-4 rounded-lg border border-slate-500 mb-6 shadow-inner items-center'):
-                        global global_notification_area
-                        global_notification_area = ui.column().classes('w-full min-h-[60px] items-center justify-center mb-2')
+                    global global_notification_area
+                    global_notification_area = ui.column().classes('w-full items-center justify-center')
+                    with ui.row().classes('w-full max-w-[900px] justify-between bg-slate-800 px-5 py-3 rounded-xl border border-slate-500 mb-6 shadow-inner items-center flex-wrap gap-3'):
                         lbl_time = ui.label('Time: 0s').classes('text-xl text-white font-bold w-24')
                         lbl_score = ui.label('Score: 0').classes('text-xl text-green-400 font-bold w-32 text-center').props('aria-live=polite')
+                        lbl_pairs = ui.label('Pairs: 0 / 12').classes('text-xl text-cyan-300 font-bold w-36 text-center').props('aria-live=polite')
                         def game_tick():
                             if mem_state['running']:
                                 mem_state['time'] += 1
@@ -5526,6 +5596,7 @@ namelength=-1,
                             mem_state['lock'] = False
                             lbl_time.set_text("Time: 0s")
                             lbl_score.set_text("Score: 0")
+                            lbl_pairs.set_text("Pairs: 0 / 12")
                             
                             memory_deck = [
                                 # --- IRREGULAR (6) ---
@@ -5579,7 +5650,7 @@ namelength=-1,
                             mem_state['lock'] = False
                             lbl_time.set_text("Time: 0s")
                             lbl_score.set_text("Score: 0")
-                          
+                            lbl_pairs.set_text("Pairs: 0 / 12")
                             mem_state['cards'] = []
                             render_memory_board.refresh()
                         with ui.row().classes('gap-4'):
@@ -5593,7 +5664,9 @@ namelength=-1,
                             return
 
                         if len(mem_state['matched']) == len(mem_state['cards']) and len(mem_state['cards']) > 0:
+                            mem_rank = "🥇 Galaxy Master" if mem_state['score'] >= 11 else ("🥈 Astronomer" if mem_state['score'] >= 8 else "🥉 Star Gazer")
                             ui.label("Universe Unlocked! All pairs found. 🌌").classes("text-3xl text-green-400 font-bold text-center mt-6").props('role=alert aria-live=assertive')
+                            ui.label(f"Rank: {mem_rank} | Score: {mem_state['score']} | Time: {mem_state['time']}s").classes("text-xl text-yellow-300 font-bold text-center mt-2")
                             mem_state['running'] = False
                             return
 
@@ -5601,15 +5674,17 @@ namelength=-1,
 
                         async def handle_match():
                             import asyncio
-                            await asyncio.sleep(2.5)
-                            
+                            if len(mem_state['flipped']) != 2:
+                                return
+                            id1, id2 = mem_state['flipped'][0], mem_state['flipped'][1]
+                            card1 = next(c for c in mem_state['cards'] if c['id'] == id1)
+                            card2 = next(c for c in mem_state['cards'] if c['id'] == id2)
+                            is_pair = (card1['type'] == card2['type'])
+                            await asyncio.sleep(0.45 if is_pair else 1.4)
+
                             with current_client:
                                 if len(mem_state['flipped']) != 2:
                                     return
-                                    
-                                id1, id2 = mem_state['flipped'][0], mem_state['flipped'][1]
-                                card1 = next(c for c in mem_state['cards'] if c['id'] == id1)
-                                card2 = next(c for c in mem_state['cards'] if c['id'] == id2)
                                 
                                 if card1['type'] == card2['type']:
                                     mem_state['matched'].update([id1, id2])
@@ -5624,6 +5699,7 @@ namelength=-1,
                                     ui.notify(f"Wrong pair! You picked: {types[0]} and {types[1]}.", color='negative', position='top', icon='cancel')
                                 
                                 lbl_score.set_text(f"Score: {mem_state['score']}")
+                                lbl_pairs.set_text(f"Pairs: {len(mem_state['matched']) // 2} / {len(mem_state['cards']) // 2}")
                                 
                                 mem_state['flipped'].clear()
                                 mem_state['lock'] = False
@@ -5652,19 +5728,19 @@ namelength=-1,
                       
                         with ui.grid(columns=8).classes('w-full gap-4'):
                             for card in mem_state['cards']:
-                                is_revealed = card['id'] in mem_state['flipped'] or card['id'] in mem_state['matched']
-                                label_stato = f"{card['type']} revealed" if is_revealed else "Hidden card"
-                                
-                                # Nota: ho aggiunto 'relative' alle classi della card per confinare la label assoluta
-                                with ui.card().style('aspect-ratio: 1').classes('relative p-0 cursor-pointer w-full flex items-center justify-center overflow-hidden transition-transform hover:scale-105 shadow-md border-2 border-slate-600').props(f'role=button tabindex=0 aria-label="Memory card: {label_stato}"').on('click', lambda c_id=card['id']: flip_card(c_id)).on('keydown.enter', lambda c_id=card['id']: flip_card(c_id)):
+                                is_matched = card['id'] in mem_state['matched']
+                                is_flipped = card['id'] in mem_state['flipped']
+                                is_revealed = is_flipped or is_matched
+                                label_stato = f"{card['type']} matched" if is_matched else (f"{card['type']} revealed" if is_flipped else "Hidden card")
+                                extra_cls = ' memory-card-matched' if is_matched else (' memory-card-flip border-2 border-cyan-400' if is_flipped else ' border-2 border-slate-600')
+
+                                with ui.card().style('aspect-ratio: 1').classes(f'relative p-0 cursor-pointer w-full flex items-center justify-center overflow-hidden transition-transform hover:scale-105 shadow-md{extra_cls}').props(f'role=button tabindex=0 aria-label="Memory card: {label_stato}"').on('click', lambda c_id=card['id']: flip_card(c_id)).on('keydown.enter', lambda c_id=card['id']: flip_card(c_id)):
                                     if is_revealed:
-                                        # Mostra l'immagine
                                         ui.image(card['img']).classes('w-full h-full object-cover').props('aria-hidden="true"')
-                                        
-                                        # Mostra la label nell'angolo in basso a destra
+                                        if is_matched:
+                                            ui.label('✓').classes('absolute top-1 left-1 bg-emerald-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow')
                                         ui.label(f"{card['name']}").classes('absolute bottom-1 right-1 text-white text-[9px] md:text-[11px] bg-black/70 px-1.5 py-0.5 rounded font-bold text-right leading-tight')
                                     else:
-                                        # Retro della carta
                                         ui.element('div').classes('w-full h-full bg-blue-900 flex items-center justify-center').style('background-image: radial-gradient(circle, #1e3a8a, #0f172a);')
                                         ui.label('?').classes('text-white text-4xl font-bold absolute')
 
