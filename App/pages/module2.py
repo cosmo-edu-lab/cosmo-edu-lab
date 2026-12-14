@@ -1953,8 +1953,11 @@ mjx-container[display="true"] > svg {
         <li style="margin-bottom: 8px;">
             <b>Inspect Vertical Distances (Residuals):</b> Click the <b>&chi;&sup2;</b> button below the <span class="math">\(\chi^2\)</span> plot to open a zoomed interactive graph showing the vertical distance lines (<span class="math">\(v_{\mathrm{obs}} - v_{\mathrm{sim}}\)</span>) between the observed points and the simulated curve. You can toggle the lines on/off, adjust the synced Dark Matter slider, and hover over each vertical line or point to inspect its individual <span class="math">\(\Delta v\)</span> and <span class="math">\(\chi^2_i\)</span> value.
         </li>
-        <li style="margin-bottom: 8px;">
+       <li style="margin-bottom: 8px;">
             <b>Analyze Mass Distribution:</b> Observe the <i>Mass vs Radius</i> plot to see that while baryons dominate the center, Dark Matter dominates the outer halo.
+        </li>
+        <li style="margin-bottom: 8px;">
+            <b>Explore 3D Model &amp; Galaxy Info:</b> Click the <b>Explore 3D Model</b> button in the left info card to visualize the interactive 3D mass distribution (bulge, stellar/gas disk, and Dark Matter halo). Click directly on the <b>galaxy image</b> to enlarge it and open the galaxy's physical data table.
         </li>
     </ol>
     <h4>References</h4>
@@ -2485,6 +2488,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         <ul>
                             <li>Look at the equation: if the radius in the denominator grows (as we see in the graph), what must happen to the Mass in the numerator so that the velocity remains constant and the equation remains mathematically correct?</li>
                             <li>If we had to add mass, is it luminous mass (visible stars, dust, gas) or is it something else?</li>
+                        <li>Click the <b>Explore 3D Model</b> button in the left panel to inspect the 3D distribution of visible and dark matter, or click the galaxy image to enlarge it and view its data table.</li>
                         </ul>
                         """,
                         r"""
@@ -3248,12 +3252,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     galaxy_3d_dialog.open()
                                     ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
                                                                
-                                galaxy_img_disp = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open 3D Galaxy Model"').on('click', open_galaxy_3d).on('keydown.enter', open_galaxy_3d)
+                                galaxy_img_disp = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged galaxy image and data table"').on('click', table_dialog2.open).on('keydown.enter', table_dialog2.open)
+                                with galaxy_img_disp:
+                                    ui.tooltip('Click to enlarge image & view data table')
                                 aria_button("Explore 3D Model", "Open interactive 3D Galaxy model", on_click=open_galaxy_3d, icon="view_in_ar").classes('w-full !bg-indigo-600 hover:!bg-indigo-700 text-white font-bold text-xs py-1 mt-1 rounded-lg shadow-sm').props('dense no-caps')
                                 galaxy_info_content = ui.column().classes('w-full text-sm text-gray-700 gap-0 p-0 m-0')
-                            with ui.row().classes('w-full justify-center mt-2 shrink-0'):
-                                aria_button("Image & Table", "table", on_click=table_dialog2.open).classes("!bg-blue-500 text-white font-bold py-1 px-2 rounded mt-auto")
-
             
                         with ui.column().classes('w-full justify-between items-center'):
                             plot_container = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
@@ -4488,8 +4491,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
         <li style="margin-bottom: 8px;">
           <b>Minimize <span class="math">\(\chi^2_{\mathrm{binned}}\)</span>:</b> Sample three different slider values and click <b>Add point</b> to fit a parabola to Pearson's binned Chi-squared (<span class="math">\(\chi^2_{\mathrm{binned}}\)</span>, normalized by the degrees of freedom <span class="math">\(\mathrm{dof} = B - 3\)</span>). The vertex of the parabola yields the optimal Dark Matter fraction <span class="math">\(M_{\mathrm{DM}}/M_{\mathrm{tot}}\)</span> (a good fit gives <span class="math">\(\chi^2_{\mathrm{binned}} \approx 1\)</span>).
       </li>
-        <li style="margin-bottom: 8px;">
+       <li style="margin-bottom: 8px;">
             <b>Visual & Audio Check:</b> Watch the animation of galaxy movements and (if enabled) listen to the sonification: a high, constant pitch indicates a stable, bound cluster.
+        </li>
+        <li style="margin-bottom: 8px;">
+            <b>Explore 3D Model &amp; Cluster Info:</b> Click the <b>Explore 3D Model</b> button in the left info card to visualize the interactive 3D cluster distribution (member galaxies, hot intracluster gas, and Dark Matter halo). Click directly on the <b>cluster image</b> to enlarge it and open the cluster's physical data table.
         </li>
     </ol>
     <hr class="my-4">
@@ -5907,13 +5913,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         cluster_3d_dialog.open()
                                         ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
                                         
-                                    cluster_img_display = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open 3D Cluster Model"').on('click', open_cluster_3d).on('keydown.enter', open_cluster_3d)
+                                    cluster_img_display = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged cluster image and data table"').on('click', table_dialog_cluster.open).on('keydown.enter', table_dialog_cluster.open)
+                                    with cluster_img_display:
+                                        ui.tooltip('Click to enlarge image & view data table')
                                     aria_button("Explore 3D Model", "Open interactive 3D Cluster model", on_click=open_cluster_3d, icon="view_in_ar").classes('w-full !bg-indigo-600 hover:!bg-indigo-700 text-white font-bold text-xs py-1 mt-1 rounded-lg shadow-sm').props('dense no-caps')
                                     cluster_info_content = ui.column().classes('w-full text-sm text-gray-700 gap-0 p-0 m-0')
-                                
-                                with ui.row().classes('w-full justify-center mt-2 shrink-0'):
-                                  
-                                    aria_button("Image & Table", "table", on_click=table_dialog_cluster.open).classes("!bg-blue-500 text-white font-bold py-1 px-4 rounded shadow-md")
                             with ui.column().classes('w-full justify-between items-center'):
                                 plot_container_histo = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                                 with ui.row().classes('w-full justify-center mt-2'):

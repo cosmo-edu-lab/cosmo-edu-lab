@@ -72,7 +72,7 @@ from core import *
 def create_page():
     @ui.page('/module1')
     def introduction():
-        main_layout("Structures of Universe")
+        main_layout("Introduction to Cosmology")
     #add CSS styles
         ui.add_head_html('''
     <link rel="stylesheet" href="/static/github.min.css">
@@ -384,7 +384,7 @@ def create_page():
             app.storage.user[tab_key] = 'intro'
             
         with ui.tabs().classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs: 
-            ui.tab('intro', label='Structures of the Universe').props('aria-label="Structures of Universe"')
+            ui.tab('intro', label='Structures of the Universe').props('aria-label="Structures of the Universe"')
             ui.tab('discovery', label='Discoveries Timeline').props('aria-label="Discoveries Timeline"')
             ui.tab('universe', label='Universe Evolution').props('aria-label="Universe Evolution"')
             ui.tab('instrument', label='Observational Methods').props('aria-label="Observational Instruments and Methods"')
