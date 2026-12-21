@@ -62,8 +62,8 @@ from astropy.cosmology import Planck15 as cosmo
 from astroquery.simbad import Simbad
 import asyncio           
 import logging
-from layout import *
-from core import *
+from App.layout import *
+from App.core import *
 def create_page():
     def get_data_and_images(data_path, img_path, data_extensions=('.txt','.dat', '.csv'), img_extensions=('.jpg', '.png', '.jpeg')):
     

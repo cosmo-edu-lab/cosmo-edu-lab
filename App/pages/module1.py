@@ -71,7 +71,7 @@ from layout import *
 from core import *
 def create_page():
     @ui.page('/module1')
-    def introduction():
+    def introduction(tab: str = None):
         main_layout("Introduction to Cosmology")
     #add CSS styles
         ui.add_head_html('''
@@ -80,10 +80,11 @@ def create_page():
         #ui.add_head_html('''    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css"> ''')
         #<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
         ui.run_javascript("""
-    // Intercetta la configurazione di Quasar Notify e forza un timeout massimo
     if (window.Quasar && window.Quasar.Notify) {
         window.Quasar.Notify.setDefaults({
-            timeout: 3500 // Forza la scomparsa di TUTTE le notifiche (anche errori) dopo 3.5 secondi
+            timeout: 7000,
+            position: 'center',
+            progress: true
         });
     }
 """)
@@ -380,10 +381,14 @@ def create_page():
        
         #s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg-full.js';
         tab_key = 'module1_selected'
-        if tab_key not in app.storage.user:
+        valid_tabs = {'intro', 'discovery', 'universe', 'instrument', 'galaxy', 'milky_way', 'stars', 'particles'}
+        if tab in valid_tabs:
+            app.storage.user[tab_key] = tab
+        elif tab_key not in app.storage.user or app.storage.user[tab_key] not in valid_tabs:
             app.storage.user[tab_key] = 'intro'
-            
-        with ui.tabs().classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs: 
+        initial_tab = app.storage.user[tab_key]
+
+        with ui.tabs(value=initial_tab).classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
             ui.tab('intro', label='Structures of the Universe').props('aria-label="Structures of the Universe"')
             ui.tab('discovery', label='Discoveries Timeline').props('aria-label="Discoveries Timeline"')
             ui.tab('universe', label='Universe Evolution').props('aria-label="Universe Evolution"')
@@ -774,9 +779,7 @@ def create_page():
             
             current_sim_image = {'path': 'images/NGC1232_spiral.jpg'}
             with container:
-                ui.label(
-    "Discover how modern technology and sky surveys allow us to observe the deep universe and map the structure of the cosmos."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                page_banner("Discover how modern technology and sky surveys allow us to observe the deep universe and map the structure of the cosmos.")
                 with ui.dialog() as instruction_d , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-label=Instructions'):
                     html_info_box(r"""
     <h2 class="text-2xl font-bold mb-4">Observational methods and instruments instructions</h2>
@@ -845,7 +848,7 @@ def create_page():
                 with ui.row().classes('w-full justify-center items-start gap-8 mt-4'):
                     
                    
-                    with ui.column().classes('w-full md:w-1/3 space-y-4 text-left'):
+                    with ui.column().classes('w-full md:w-1/3 space-y-4 text-left bg-slate-900/80 backdrop-blur-sm border border-slate-600/60 rounded-2xl p-5 shadow-lg'):
                         ui.label("Instrument Controls").classes('text-2xl font-bold text-white border-b border-gray-500 pb-2 w-full')
                         def randomize_galaxy():
                             import random
@@ -1262,8 +1265,7 @@ def create_page():
             container.classes('w-full flex flex-col items-center justify-center text-center mx-auto gap-6')
             with container:
 
-                ui.label("Embark on a journey through time and space to understand the scales and fundamental structures of the universe.").classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-                
+                page_banner("Embark on a journey through time and space to understand the scales and fundamental structures of the universe.")
                 with ui.dialog() as units_curiosity_d, ui.card().classes("p-6 w-full max-w-[600px]").props('role=dialog aria-label=Curiosity'):
                     html_info_box(r"""
                 <h2 class="text-2xl font-bold mb-4 text-purple-800">💡 Did you know?</h2>
@@ -1346,7 +1348,7 @@ def create_page():
                                     f'ondrop="event.preventDefault(); '
                                     f'this.classList.remove(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-100/70\', \'border-cyan-500\'); '
                                     f'if(!window.gameRunning) {{ '
-                                    f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Press START before playing!\', color: \'warning\', position: \'top\' }}); }} '
+                                    f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Press START before playing!\', color: \'warning\', position: \'center\' }}); }} '
                                     f'  return; '
                                     f'}} '
                                     f'const rawData = event.dataTransfer.getData(\'application/json\'); '
@@ -1358,7 +1360,7 @@ def create_page():
                                     f'if(size < {min_s} || size > {max_s}) {{ '
                                     f'  window.gameScore -= 0.25; document.getElementById(\'score_display\').innerText = \'Score: \' + window.gameScore; '
                                     f'  if(window.Quasar && window.Quasar.Notify) {{ '
-                                    f'    window.Quasar.Notify.create({{ message: data.title + \' does not belong here!\', color: \'negative\', position: \'top\', icon: \'warning\' }}); '
+                                    f'    window.Quasar.Notify.create({{ message: data.title + \' does not belong here!\', color: \'negative\', position: \'center\', icon: \'warning\' }}); '
                                     f'  }} return; '
                                     f'}} '
                                     f'window.placedScales.push(data.safe_id); '
@@ -1370,7 +1372,7 @@ def create_page():
                                     f'let pc = (size / 3.086e13).toExponential(2); '
                                     f'let successMsg = \'✅ \' + data.title + \' located! \' + km + \' km | \' + au + \' AU | \' + ly + \' ly | \' + pc + \' pc\'; '
                                     f'if(window.Quasar && window.Quasar.Notify) {{ '
-                                    f'  window.Quasar.Notify.create({{ message: successMsg, color: \'positive\', position: \'top\', timeout: 6000 }}); '
+                                    f'  window.Quasar.Notify.create({{ message: successMsg, color: \'positive\', position: \'center\', timeout: 6000 }}); '
                                     f'}} '
 
                                     f'window.itemsPlaced += 1; '
@@ -2655,8 +2657,7 @@ def create_page():
             timer_state = {'time': 0, 'running': False, 'started': False}
             container.classes('w-full flex flex-col items-center justify-center text-center mx-auto gap-6')
             with container:
-                ui.label(
-    "Dive into the subatomic world to identify the fundamental particles and physical forces that weave the composition of the universe.").classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                page_banner("Dive into the subatomic world to identify the fundamental particles and physical forces that weave the composition of the universe.")
                 with ui.dialog() as instru , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-label=Instructions'):
                     html_info_box(r"""
 <div style="font-family: sans-serif; line-height: 1.6;">
@@ -2825,7 +2826,7 @@ def create_page():
                                             f'ondrop="event.preventDefault(); '
                                             f'this.classList.remove(\'ring-4\', \'ring-cyan-400\', \'bg-cyan-500/20\'); '
                                             f'if(!window.particleGameRunning) {{ '
-                                            f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Press START to play!\', color: \'warning\', position: \'top\' }}); }} '
+                                            f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'Press START to play!\', color: \'warning\', position: \'center\' }}); }} '
                                             f'  return; '
                                             f'}} '
                                             f'const rawData = event.dataTransfer.getData(\'application/json\'); '
@@ -2837,14 +2838,14 @@ def create_page():
                                             f'if (typeof window.placedParticleCats === \'undefined\') window.placedParticleCats = {{}}; '
                                             f'window.placedParticleCats[data.symbol] = window.placedParticleCats[data.symbol] || []; '
                                             f'if(window.placedParticleCats[data.symbol].includes(targetCat)) {{ '
-                                            f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'You already placed this particle here! Try another category.\', color: \'warning\', position: \'top\' }}); }} '
+                                            f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: \'You already placed this particle here! Try another category.\', color: \'warning\', position: \'center\' }}); }} '
                                             f'  return; '
                                             f'}} '
                                             
                                             f'const targetArray = data.targets.split(\',\'); ' 
                                             f'if(!targetArray.includes(targetCat)) {{ '
                                             f'  window.particleScore -= 0.25; document.getElementById(\'particle_score\').innerText = \'Score: \' + window.particleScore; '
-                                            f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: data.symbol + \' is not a \' + targetCat + \'!\', color: \'negative\', position: \'top\', icon: \'cancel\' }}); }} '
+                                            f'  if(window.Quasar && window.Quasar.Notify) {{ window.Quasar.Notify.create({{ message: data.symbol + \' is not a \' + targetCat + \'!\', color: \'negative\', position: \'center\', icon: \'cancel\' }}); }} '
                                             f'  return; '
                                             f'}} '
                                             f'window.particleScore += 1; document.getElementById(\'particle_score\').innerText = \'Score: \' + window.particleScore; '
@@ -3212,8 +3213,7 @@ def create_page():
                         next_btn.set_visibility(False)
                         restart_btn.set_visibility(True)
                         q_timer.deactivate()
-                        ui.notify('End Game! You completed the quiz.', color='positive', position='top', icon='emoji_events')
-                
+                        ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7.0, progress=True, icon='emoji_events')
                 def restart_quiz():
                     q_state['questions'] = init_quiz()
                     q_state['idx'] = 0
@@ -3234,13 +3234,13 @@ def create_page():
                         q_state['score'] += 1
                         q_state['correct'] = True
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Correct! Great job.', color='positive', position='top', icon='check_circle')
+                        ui.notify('Correct! Great job.', color='positive', position='center', timeout=7.0, progress=True, icon='check_circle')
                         explore_btn.set_visibility(True)
                         next_btn.set_visibility(True)
                     else:
                         q_state['score'] -= 0.25
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Wrong era! Try again.', color='negative', position='top', icon='cancel')
+                        ui.notify('Wrong era! Try again.', color='negative', position='center', timeout=7.0, progress=True, icon='cancel')
                 
                 def tick():
                     q_state['time'] += 1
@@ -3289,9 +3289,7 @@ def create_page():
                     aria_button("Close", "close the box",on_click=lambda:introd.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                 with ui.row().classes('w-full gap-1 mb-4 items-center justify-center'):
                     
-                    ui.label(
-    "Trace the evolution of human discoveries of the cosmos, from ancient observations to the breakthroughs of modern astrophysics."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Trace the evolution of human discoveries of the cosmos, from ancient observations to the breakthroughs of modern astrophysics.")
                 with ui.row().classes('w-full gap-1 mb-4 items-center justify-center'):
                     aria_button("Instructions", "Open introduction", on_click=lambda:introd.open()).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded")
                     aria_button("Start Quiz", "Start interactive quiz", on_click=start_history_quiz).classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-2 px-4 rounded shadow-lg animate-pulse")
@@ -3534,7 +3532,7 @@ def create_page():
                         next_btn.set_visibility(False)
                         restart_btn.set_visibility(True)
                         q_timer.deactivate()
-                        ui.notify('End Game! You completed the quiz.', color='positive', position='top', icon='emoji_events')
+                        ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7.0, progress=True, icon='emoji_events')
 
                 def restart_quiz():
                     q_state['questions'] = init_quiz()
@@ -3556,13 +3554,13 @@ def create_page():
                         q_state['score'] += 1
                         q_state['correct'] = True
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Correct! Great job.', color='positive', position='top', icon='check_circle')
+                        ui.notify('Correct! Great job.', color='positive', position='center', timeout=7.0, progress=True, icon='check_circle')
                         explore_btn.set_visibility(True)
                         next_btn.set_visibility(True)
                     else:
                         q_state['score'] -= 0.25
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Wrong phase! Try again.', color='negative', position='top', icon='cancel')
+                        ui.notify('Wrong phase! Try again.', color='negative', position='center', timeout=7.0, progress=True, icon='cancel')
                 
                 def tick():
                     q_state['time'] += 1
@@ -3631,10 +3629,7 @@ def create_page():
                     aria_button("Close", "close the box",on_click=lambda:introc.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                 
                 with ui.row().classes('w-full items-center justify-center '):
-                    ui.label(
-    "Explore the chronology of the Universe from the Big Bang to the present day, witnessing the major epochs of cosmic evolution."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-              
+                    page_banner("Explore the chronology of the Universe from the Big Bang to the present day, witnessing the major epochs of cosmic evolution.")
                 with ui.row().classes('w-full gap-1 mb-4 items-center justify-center'):
                     aria_button("Instructions", "Open introduction", on_click=lambda:introc.open()).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded")
                     aria_button("Start Quiz", "Start interactive quiz", on_click=start_cosmic_quiz).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-lg animate-pulse")
@@ -4222,10 +4217,7 @@ namelength=-1,
         
             container.classes('w-full flex flex-col items-center justify-center text-center mx-auto gap-6')
             with container:
-                ui.label(
-    "Analyze the life cycle of stars using the Hertzsprung-Russell diagram to understand stellar evolution and classification."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-               
+                page_banner("Analyze the life cycle of stars using the Hertzsprung-Russell diagram to understand stellar evolution and classification.")
                 
                 with ui.dialog() as cur_intro, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-labelledby=curiosities_title'):
                     html_info_box(r"""
@@ -4572,14 +4564,14 @@ namelength=-1,
                                 game_state['score'] += 1
                                 game_state['step'] += 1
                                 lbl_score.set_text(f"Score: {game_state['score']}")
-                                accessible_notify("Correct evolution!", color="positive", position="top", icon="check_circle")
+                                accessible_notify("Correct evolution!", color="positive", position="center", icon="check_circle")
                                 if game_state['step'] >= len(game_state['path']):
                                     game_state['running'] = False
-                                    accessible_notify("End Game!", color="purple", position="top", icon="emoji_events")
+                                    accessible_notify("End Game!", color="purple", position="center", icon="emoji_events")
                             else:
                                 game_state['score'] -= 0.25
                                 lbl_score.set_text(f"Score: {game_state['score']}")
-                                accessible_notify("Wrong phase! Core destabilized...", color="negative", position="top", icon="warning")
+                                accessible_notify("Wrong phase! Core destabilized...", color="negative", position="center", icon="warning")
                             render_game_ui.refresh()
 
                         with ui.grid(columns=2).classes('w-full max-w-[800px] gap-6'):
@@ -4599,10 +4591,7 @@ namelength=-1,
         def planets_page(container):
             container.classes('w-full flex flex-col items-center justify-center text-center mx-auto gap-6')
             with container:
-                ui.label(
-                    "Explore our cosmic neighborhood, from the planets of our Solar System to the vast spiral arms of the Milky Way."
-                ).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-
+                page_banner("Explore our cosmic neighborhood, from the planets of our Solar System to the vast spiral arms of the Milky Way.")
            
                 
                 with ui.dialog() as instru, ui.card().classes('p-4 w-full max-w-[800px] overflow-x-auto'):
@@ -5203,10 +5192,7 @@ namelength=-1,
             RA_SPAN = RA_MAX - RA_MIN
             DEC_SPAN = DEC_MAX - DEC_MIN
             with container:
-                ui.label(
-    "Visualize the large-scale structures of the Universe by mapping galaxies in the space to understand their distribution and morphological classification."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-
+                page_banner("Visualize the large-scale structures of the Universe by mapping galaxies in the space to understand their distribution and morphological classification.")
                   
                             
                 with ui.dialog() as info, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-labelledby=morphology_info_title'):
@@ -5537,8 +5523,7 @@ namelength=-1,
                                             label='Galaxy ID',
                                             with_input=True,
                                             on_change=on_select
-                                        ).classes('w-80 bg-white').props('behavior="menu" aria-label="Galaxy selection dropdown"')
-
+                                        ).classes('w-80 uniform-select bg-white rounded-lg').props('outlined dense :dark="false" behavior="menu" popup-content-class="uniform-select-popup" aria-label="Galaxy selection dropdown"')
                                   
                                     with ui.element('div').classes('w-full max-w-[512px] shrink-0 plot-card-3d mx-auto'):
                                         with ui.element('div').classes('w-full relative overflow-hidden rounded-xl'):
@@ -5689,14 +5674,14 @@ namelength=-1,
                                 if card1['type'] == card2['type']:
                                     mem_state['matched'].update([id1, id2])
                                     mem_state['score'] += 1
-                                    ui.notify(f"Correct! Both are {card1['type']}.", color='positive', position='top', icon='check_circle')
+                                    ui.notify(f"Correct! Both are {card1['type']}.", color='positive', position='center', timeout=7.0, progress=True, icon='check_circle')
                                 else:
                                     mem_state['failed_attempts'] += 1
                                     if mem_state['failed_attempts'] > 2:
                                         mem_state['score'] -= 0.25
                                     
                                     types = sorted([card1['type'], card2['type']])
-                                    ui.notify(f"Wrong pair! You picked: {types[0]} and {types[1]}.", color='negative', position='top', icon='cancel')
+                                    ui.notify(f"Wrong pair! You picked: {types[0]} and {types[1]}.", color='negative', position='center', timeout=7.0, progress=True, icon='cancel')
                                 
                                 lbl_score.set_text(f"Score: {mem_state['score']}")
                                 lbl_pairs.set_text(f"Pairs: {len(mem_state['matched']) // 2} / {len(mem_state['cards']) // 2}")
@@ -5706,7 +5691,7 @@ namelength=-1,
 
                                 if len(mem_state['matched']) == len(mem_state['cards']) and len(mem_state['cards']) > 0:
                                     mem_state['running'] = False
-                                    ui.notify("End Game! 🌌", color='positive', position='top', timeout=0)
+                                    ui.notify("End Game! 🌌", color='positive', position='center', timeout=0)
 
                                 render_memory_board.refresh()
 
@@ -5752,8 +5737,7 @@ namelength=-1,
 
         
       
-        with ui.tab_panels(tabs, value=app.storage.user.get('module1_selected', 'intro')).classes('w-full !bg-transparent'):
-            
+        with ui.tab_panels(tabs, value=initial_tab).classes('w-full !bg-transparent'):
            
             with ui.tab_panel('intro') as intro_panel:
                 introduction_page(intro_panel)

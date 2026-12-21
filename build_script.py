@@ -100,7 +100,7 @@ hidden_import_args = [f'--hidden-import={mod}' for mod in hidden_imports]
 args = [
     'main.py',                  
     f'--name={FINAL_OUTPUT_NAME}',       
-    '--onefile',                
+    '--onedir',                 
     '--clean',                  
     '--optimize=1',
     f'--distpath={DIST_DIR}',   
@@ -124,3 +124,4 @@ try:
     print(f"\nSUCCESSO! Trovi il file in: {DIST_DIR}/{FINAL_OUTPUT_NAME}{ext}")
 except Exception as e:
     print(f"\nERRORE durante il build: {e}")
+    sys.exit(1)

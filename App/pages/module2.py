@@ -482,14 +482,15 @@ def create_page():
     
 
     @ui.page('/module2')
-    def module2():
+    def module2(tab: str = None):
         #add custom CSS for the page
         #ui.add_head_html('<script src="https://cdn.tailwindcss.com"></script>')
         ui.run_javascript("""
-    // Intercetta la configurazione di Quasar Notify e forza un timeout massimo
     if (window.Quasar && window.Quasar.Notify) {
         window.Quasar.Notify.setDefaults({
-            timeout: 3500 // Forza la scomparsa di TUTTE le notifiche (anche errori) dopo 3.5 secondi
+            timeout: 7000,
+            position: 'center',
+            progress: true
         });
     }
 """)
@@ -726,11 +727,12 @@ mjx-container[display="true"] > svg {
 }
 .plot-card-3d {
     background: #ffffff;
-    border-radius: 16px;
-    padding: 6px;
+    border-radius: 14px;
+    padding: 2px;
+    gap: 0 !important;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.9);
-    border-bottom: 4px solid #cbd5e1; /* effetto spessore 3D */
+    border-bottom: 4px solid #cbd5e1;
     box-shadow:
         0 14px 28px -6px rgba(0, 0, 0, 0.55),
         0 6px 12px -4px rgba(0, 0, 0, 0.35),
@@ -1059,11 +1061,15 @@ mjx-container[display="true"] > svg {
                 'axes.spines.top': False,
                 'axes.spines.right': False,
                 'axes.edgecolor': '#475569',
-                'axes.linewidth': 1.1,
+                'axes.linewidth': 1.2,
                 'axes.labelcolor': '#1e293b',
                 'axes.titlecolor': '#0f172a',
+                'axes.titlesize': 15,
+                'axes.labelsize': 13,
                 'xtick.color': '#334155',
                 'ytick.color': '#334155',
+                'xtick.labelsize': 12,
+                'ytick.labelsize': 12,
                 'axes.grid': True,
                 'grid.color': '#cbd5e1',
                 'grid.linestyle': '--',
@@ -1072,11 +1078,12 @@ mjx-container[display="true"] > svg {
                 'legend.frameon': True,
                 'legend.facecolor': 'white',
                 'legend.edgecolor': '#cbd5e1',
-                'legend.framealpha': 0.92,
-                'legend.borderpad': 0.45,
-                'font.size': 11,
-                'lines.linewidth': 2.5,
-                'figure.autolayout': True,
+                'legend.framealpha': 0.94,
+                'legend.borderpad': 0.5,
+                'legend.fontsize': 11.5,
+                'font.size': 13,
+                'lines.linewidth': 2.6,
+                'figure.autolayout': False,
             })
 
         set_clean_style()
@@ -1084,13 +1091,15 @@ mjx-container[display="true"] > svg {
         main_layout("Dark Matter ")
         
         
-        tab_key = 'module2_selected' 
-        
-        if tab_key not in app.storage.user:
-        
-            app.storage.user[tab_key] = 'kepler' 
-            
-        with ui.tabs().classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
+        tab_key = 'module2_selected'
+        valid_tabs = {'kepler', 'gal', 'galdm', 'cluster', 'clusdm'}
+        if tab in valid_tabs:
+            app.storage.user[tab_key] = tab
+        elif tab_key not in app.storage.user or app.storage.user[tab_key] not in valid_tabs:
+            app.storage.user[tab_key] = 'kepler'
+        initial_tab = app.storage.user[tab_key]
+
+        with ui.tabs(value=initial_tab).classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
             ui.tab('kepler', label='Kepler laws planets').props('role=tab aria-selected=true')
             ui.tab('gal', label='Galaxy rotation curve').props('role=tab aria-selected=false')
             ui.tab('galdm', label='Galaxy mass & DM').props('role=tab aria-selected=false')
@@ -1099,10 +1108,10 @@ mjx-container[display="true"] > svg {
 
         with ui.column().classes('w-full p-4 gap-4'):
       
-            with ui.tab_panels(tabs, value=app.storage.user.get(tab_key, 'kepler')).classes('w-full !bg-transparent'):
+            with ui.tab_panels(tabs, value=initial_tab).classes('w-full !bg-transparent'):
                 with ui.tab_panel('kepler').props('role=tabpanel'):
                     #with ui.card().classes("p-4 !bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-lg"):
-                    ui.label("Review the Kepler's Laws and planetary motion to derive the orbital velocity.").classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Review the Kepler's Laws and planetary motion to derive the orbital velocity.")
                     with ui.dialog() as info_kepler, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Detailed information about Kepler Laws activity"'):
                         html_info_box(r"""
         <h3>Kepler's Laws Exploration</h3>
@@ -1497,7 +1506,7 @@ mjx-container[display="true"] > svg {
                                 xy=(a_sel / 1e6, v_sel),
                                 xytext=(18, 12),
                                 textcoords='offset points',
-                                fontsize=10,
+                                fontsize=13,
                                 fontweight='bold',
                                 color='#0f172a',
                                 bbox=dict(boxstyle='round,pad=0.3', facecolor='#fef9c3', edgecolor=sel_color, lw=1.5),
@@ -1505,14 +1514,14 @@ mjx-container[display="true"] > svg {
                                 zorder=9
                             )
 
-                            plt.xlabel(r"Semi-major axis ($10^6$ km)", fontsize=10)
-                            plt.ylabel("Velocity (km/s)", fontsize=10)
-                            plt.title("Keplerian Velocity Curve", fontsize=12, fontweight='bold')
+                            plt.xlabel(r"Semi-major axis ($10^6$ km)", fontsize=13)
+                            plt.ylabel("Velocity (km/s)", fontsize=13)
+                            plt.title("Keplerian Velocity Curve", fontsize=15, fontweight='bold')
                             plt.legend(fontsize=9.5, loc='upper right')
                             plt.grid(True, alpha=0.15)
-                            plt.xticks(fontsize=10)
-                            plt.yticks(fontsize=10)
-                            plt.tight_layout(pad=0.3)
+                            plt.xticks(fontsize=13)
+                            plt.yticks(fontsize=13)
+                            plt.tight_layout(pad=0.35)
                             return component
 
             
@@ -1550,7 +1559,7 @@ mjx-container[display="true"] > svg {
                             plt.title("Kepler III: Period vs Semi-major axis", fontweight='bold')
                             plt.legend(fontsize=9)
                             plt.grid(True, which='both', ls='--', alpha=0.4)
-                            plt.tight_layout()
+                            plt.tight_layout(pad=0.35)
                             return kepler
 
                     @ui.refreshable
@@ -1580,7 +1589,7 @@ mjx-container[display="true"] > svg {
                             plt.ylabel("Mass (kg)")
                             plt.title("Mass vs Semi-major axis",fontweight='bold')
                             plt.grid(True, which='both', ls='--', alpha=0.4)
-                            plt.tight_layout()
+                            plt.tight_layout(pad=0.35)
                             return mass
                     
                     def compute_density(row):
@@ -1636,7 +1645,7 @@ mjx-container[display="true"] > svg {
                         html += f"""
                         <div style='flex:1;'>
                             <h2 style='margin:0; color:{title_color};font-size: 24px;'>{selected_planet}</h2>
-                            <div style='margin-top:8px; font-size:14px; color:#111; line-height:1.6;'>
+                            <div style='margin-top:8px; font-size:16px; color:#111; line-height:1.7;'>
                             <b>Semi-major axis:</b> {row['SemiMajorAxis(km)']:.3e} km<br/>
                             <b>Perihelion:</b> {row['Perihelion(km)']:.3e} km &nbsp;&nbsp;
                             <b>Aphelion:</b> {row['Aphelion(km)']:.3e} km<br/>
@@ -1707,116 +1716,111 @@ mjx-container[display="true"] > svg {
                                              #   ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-3 px-6 rounded shadow")
 
                         comp_kepler_dialog.open()
-                    with ui.row().classes('w-full gap-4 justify-center'):
-
-                        
-                       
-                        aria_button("Instructions", "Instruction for Kepler panel",on_click=safe_click(lambda: [info_kepler.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
-        "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded" )
-                       
-                        
+                    with ui.row().classes('w-full gap-4 justify-center mt-1'):
+                        aria_button("Instructions", "Instruction for Kepler panel", on_click=safe_click(lambda: [info_kepler.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
+                            "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                        )
                         aria_button(
-            'Scientific Info', 
-            'Open Comprehensive Kepler Information Dialog', 
-            on_click=lambda: [open_kepler_info_dialog(), ui.run_javascript("if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); }")]
-        ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
-                        
-                        aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_kep.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded")
-                        
+                            'Scientific Info',
+                            'Open Comprehensive Kepler Information Dialog',
+                            on_click=lambda: [open_kepler_info_dialog(), ui.run_javascript("if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); }")]
+                        ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
+                        aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_kep.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
+                            "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
+                        )
 
-                        
-                    with ui.row().classes('w-full items-center justify-center gap-8'): 
-                        
-                    
-                        with ui.column().classes('w-full items-center justify-center gap-4'):
-                        # Selettore pianeta in alto al centro
-                            with ui.row().classes('w-full justify-center items-center'):
-                                ui.label("Select a Planet").style("font-size:20px; font-weight:bold; margin-right: 10px;").props('id=planet_selector_label role=heading aria-level=3 tabindex=0')
-                                selector = ui.select(
-                                    planets,
-                                    value="Earth" if "Earth" in planets else planets[0],
-                                    label="Planet"
-                                ).classes('w-48').props('id=planet_selector aria-labelledby=planet_selector_label role=listbox tabindex=0')
+                    selector = uniform_selector(
+                        "Select a Planet:",
+                        options=planets,
+                        value="Earth" if "Earth" in planets else planets[0],
+                        aria_label="Planet selector",
+                        width_cls='w-56'
+                    )
 
-                            with ui.row().classes('w-full items-start justify-center gap-8 mt-2'): 
-                             
-                                with ui.column().classes('flex-1 min-w-[350px] max-w-[800px] items-center'):
-                                    @ui.refreshable
-                                    def render_solar_system_3d():
-                                        fig = go.Figure()
-                                        custom_colorbar = dict(
-                                            title=dict(text="Velocity<br>(km/s)", font=dict(color='white', size=12), side='top'),
-                                            tickfont=dict(color='white', size=11), x=-0.12, thickness=15
-                                        )
-                                        
+                    with ui.row().classes('w-full items-start justify-center gap-8 mt-2'):
+                        with ui.column().classes('flex-1 min-w-[350px] max-w-[800px] items-center gap-2'):
+                            plot_3d_hint("🖱️ Left-drag to rotate  •  Scroll wheel to zoom  •  Right-drag to pan")
+
+                            @ui.refreshable
+                            def render_solar_system_3d():
+                                fig = go.Figure()
+                                custom_colorbar = dict(
+                                    title=dict(text="Velocity<br>(km/s)", font=dict(color='white', size=15), side='top'),
+                                    tickfont=dict(color='white', size=14),
+                                    x=-0.02, xanchor='right', thickness=20, len=0.88
+                                )
+
+                                fig.add_trace(go.Scatter3d(
+                                    x=[0], y=[0], z=[0], mode='markers',
+                                    marker=dict(size=22, color='yellow', symbol='circle'),
+                                    name='Sun (99.8% Mass)', hoverinfo='name'
+                                ))
+
+                                r_max_plot = 10.0
+                                if df0 is not None and not df0.empty:
+                                    v_min_sol = df0['Velocity(km/s)'].min()
+                                    v_max_sol = df0['Velocity(km/s)'].max()
+                                    c_max_bright_sol = v_max_sol * 1.15
+                                    r_max_plot = (df0['SemiMajorAxis(km)'].max() / 1e6) * 1.05
+
+                                    for idx, row in df0.iterrows():
+                                        p_name = row['Celestial_Body']
+                                        a_scaled = float(row['SemiMajorAxis(km)']) / 1e6
+                                        v_scaled = float(row['Velocity(km/s)'])
+                                        m_kg = float(row['Mass(kg)'])
+
+                                        theta_p = np.linspace(0, 2*np.pi, 100)
                                         fig.add_trace(go.Scatter3d(
-                                            x=[0], y=[0], z=[0], mode='markers',
-                                            marker=dict(size=18, color='yellow', symbol='circle'),
-                                            name='Sun (99.8% Mass)', hoverinfo='name'
+                                            x=a_scaled*np.cos(theta_p), y=a_scaled*np.sin(theta_p), z=np.zeros_like(theta_p),
+                                            mode='lines', line=dict(color='rgba(255,255,255,0.28)', width=1.5),
+                                            showlegend=False, hoverinfo='skip'
                                         ))
-                                        
-                                        r_max_plot = 10.0
-                                        if df0 is not None and not df0.empty:
-                                            v_min_sol = df0['Velocity(km/s)'].min()
-                                            v_max_sol = df0['Velocity(km/s)'].max()
-                                            c_max_bright_sol = v_max_sol * 1.15
-                                            r_max_plot = (df0['SemiMajorAxis(km)'].max() / 1e6) * 1.05
 
-                                            for idx, row in df0.iterrows():
-                                                p_name = row['Celestial_Body']
-                                                a_scaled = float(row['SemiMajorAxis(km)']) / 1e6
-                                                v_scaled = float(row['Velocity(km/s)'])
-                                                m_kg = float(row['Mass(kg)'])
-                                                
-                                                theta_p = np.linspace(0, 2*np.pi, 100)
-                                                fig.add_trace(go.Scatter3d(
-                                                    x=a_scaled*np.cos(theta_p), y=a_scaled*np.sin(theta_p), z=np.zeros_like(theta_p), 
-                                                    mode='lines', line=dict(color='rgba(255,255,255,0.2)', width=1), 
-                                                    showlegend=False, hoverinfo='skip'
-                                                ))
-                                                
-                                                angle = np.random.uniform(0, 2*np.pi)
-                                                fig.add_trace(go.Scatter3d(
-                                                    x=[a_scaled*np.cos(angle)], y=[a_scaled*np.sin(angle)], z=[0], mode='markers', 
-                                                    marker=dict(
-                                                        size=8, color=[v_scaled], colorscale='turbo', 
-                                                        cmin=v_min_sol, cmax=c_max_bright_sol, showscale=False
-                                                    ), 
-                                                    name=f"{p_name}", text=[p_name], customdata=[[a_scaled, m_kg]],
-                                                    hovertemplate="<b>%{text}</b><br>Radius: %{customdata[0]:.1f}x10^6 km<br>Velocity: %{marker.color:.1f} km/s<br>Mass: %{customdata[1]:.2e} kg"
-                                                ))
-                                            
-                                            fig.add_trace(go.Scatter3d(
-                                                x=[None], y=[None], z=[None], mode='markers',
-                                                marker=dict(colorscale='turbo', cmin=v_min_sol, cmax=c_max_bright_sol, showscale=True, colorbar=custom_colorbar),
-                                                showlegend=False, hoverinfo='skip'
-                                            ))
-
-                                        fig.update_layout(
-                                            title=dict(text="3D Solar System", font=dict(color='white', size=14), x=0.5, y=0.98),
-                                            scene=dict(
-                                                xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), 
-                                                yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), 
-                                                zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), 
-                                                bgcolor='rgb(15, 23, 42)', aspectmode='cube'
+                                        angle = np.random.uniform(0, 2*np.pi)
+                                        fig.add_trace(go.Scatter3d(
+                                            x=[a_scaled*np.cos(angle)], y=[a_scaled*np.sin(angle)], z=[0], mode='markers',
+                                            marker=dict(
+                                                size=11, color=[v_scaled], colorscale='turbo',
+                                                cmin=v_min_sol, cmax=c_max_bright_sol, showscale=False
                                             ),
-                                            margin=dict(l=0, r=0, b=0, t=30), 
-                                            paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-                                            legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01)
-                                        )
-                                        ui.plotly(fig).classes('w-full h-[550px] rounded-2xl overflow-hidden shadow-2xl border border-slate-700 border-b-4 border-b-slate-600')
-                                    render_solar_system_3d()
+                                            name=f"{p_name}", text=[p_name], customdata=[[a_scaled, m_kg]],
+                                            hovertemplate="<b>%{text}</b><br>Radius: %{customdata[0]:.1f}×10⁶ km<br>Velocity: %{marker.color:.1f} km/s<br>Mass: %{customdata[1]:.2e} kg"
+                                        ))
 
-                                # --- COLONNA DESTRA: Box Pianeta + Plot Velocità ---
-                                # --- COLONNA DESTRA: Box Pianeta + Plot Velocità ---
-                                with ui.column().classes('flex-1 min-w-[350px] max-w-[600px] items-center shrink-0 gap-4'):
-                                    info_panel(selector.value)
-                                    with ui.column().classes('w-full gap-0 plot-card-3d'):
-                                        plot_velocity(selector.value)
-                                    
-                                    with ui.row().classes('w-full justify-center items-center gap-4 mt-2'):
-                                        aria_button("Activity: Kepler", "Instructions for Kepler velocity plot", on_click=lambda: instr_kepler_phase1.open()).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
-                                        aria_button("Dataset", "Info Kepler planets dataset", on_click=safe_click(lambda: [data_kepler.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
+                                    fig.add_trace(go.Scatter3d(
+                                        x=[None], y=[None], z=[None], mode='markers',
+                                        marker=dict(colorscale='turbo', cmin=v_min_sol, cmax=c_max_bright_sol, showscale=True, colorbar=custom_colorbar),
+                                        showlegend=False, hoverinfo='skip'
+                                    ))
+
+                                fig.update_layout(
+                                    title=dict(text="3D Solar System", font=dict(color='white', size=18), x=0.5, y=0.97),
+                                    scene=dict(
+                                        xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        bgcolor='rgb(15, 23, 42)', aspectmode='cube'
+                                    ),
+                                    margin=dict(l=105, r=10, b=10, t=42),
+                                    paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgb(15, 23, 42)',
+                                    legend=dict(
+                                        font=dict(color='white', size=14),
+                                        itemsizing='constant',
+                                        bgcolor='rgba(15, 23, 42, 0.75)',
+                                        yanchor="top", y=0.95, xanchor="left", x=0.01
+                                    )
+                                )
+                                ui.plotly(fig).classes('w-full h-[550px] rounded-2xl overflow-hidden shadow-2xl border border-slate-700 border-b-4 border-b-slate-600')
+                            render_solar_system_3d()
+
+                        with ui.column().classes('flex-1 min-w-[350px] max-w-[600px] items-center shrink-0 gap-4'):
+                            info_panel(selector.value)
+                            with ui.column().classes('w-full gap-0 plot-card-3d'):
+                                plot_velocity(selector.value)
+
+                            with ui.row().classes('w-full justify-center items-center gap-4 mt-2'):
+                                aria_button("Activity: Kepler", "Instructions for Kepler velocity plot", on_click=lambda: instr_kepler_phase1.open()).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
+                                aria_button("Dataset", "Info Kepler planets dataset", on_click=safe_click(lambda: [data_kepler.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes("!bg-green-500 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
                         selector.on('update:model-value', lambda e: (
                             plot_velocity.refresh(selector.value),
                             info_panel.refresh(selector.value)
@@ -1828,9 +1832,7 @@ mjx-container[display="true"] > svg {
 #panel galaxy rotation curve
                 with ui.tab_panel('gal').props('role=tabpanel'):
                     #with ui.card().classes("p-4 !bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-lg"):
-                    ui.label(
-    "Analyze the rotation speeds of spiral galaxies to solve the discrepancy between observations and predictions."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Analyze the rotation speeds of spiral galaxies to solve the discrepancy between observations and predictions.")
                     gal_state= {
             'r_ngc': np.array([]),
             'v_obs_ngc': np.array([]),
@@ -2104,7 +2106,7 @@ mjx-container[display="true"] > svg {
 
                    
                    
-                    with ui.dialog() as galaxy_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('p-4 overflow-hidden flex flex-col no-wrap gap-1 bg-white').props('aria-label="3D Galaxy Model" role=dialog'):   
+                    with ui.dialog() as galaxy_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('dialog-viewport p-4 overflow-hidden flex flex-col no-wrap gap-1 bg-white').props('aria-label="3D Galaxy Model" role=dialog'):   
                         with ui.row().classes('w-full justify-between items-center mb-1 shrink-0'):
                             ui.label("Galaxy structure and mass distribution").classes("text-2xl font-bold text-slate-800")
                             with ui.row().classes('gap-4'):
@@ -2121,8 +2123,7 @@ mjx-container[display="true"] > svg {
                                 .props('color=purple label-always label-value="0.0%"')
                             dialog_gal_dm_badge = ui.html(
                                 'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
-                            ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-sm font-medium border border-purple-300')
-
+                            ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-base font-bold border border-purple-300')
                        
                         def evaluate_dm_status_dialog(e=None):
                             if not gal_state.get('DATA_LOADED') or len(gal_state.get('r_ngc', [])) == 0:
@@ -2155,12 +2156,14 @@ mjx-container[display="true"] > svg {
                         def render_3d_mass_plot():
                             plot_3d_container.clear()
                             with plot_3d_container:
-                                title_label = ui.label("").classes("text-lg font-bold text-slate-800 shrink-0 text-center w-full")
+                                title_label = ui.label("").classes("text-2xl font-bold text-slate-800 shrink-0 text-center w-full")
+                                plot_3d_hint()
                                 fig = go.Figure()
 
                                 custom_colorbar = dict(
-                                    title=dict(text="Velocity<br>(km/s)", font=dict(color='white', size=12), side='top'),
-                                    tickfont=dict(color='white', size=11), x=-0.02, xanchor='right', thickness=15
+                                    title=dict(text="Velocity<br>(km/s)", font=dict(color='white', size=16), side='top'),
+                                    tickfont=dict(color='white', size=15),
+                                    x=-0.02, xanchor='right', thickness=22, len=0.88
                                 )
 
                                 r_max_plot = 10.0 
@@ -2239,31 +2242,44 @@ mjx-container[display="true"] > svg {
                                     traces = []
                                     if n_bulge > 0:
                                         x, y, z, v, c_data = sample_component(m_bulge, n_bulge, is_spherical=True)
-                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=3, symbol='square', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.9), name=f'■ Bulge (M: {M_bulge_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Bulge</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
+                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=5.5, symbol='square', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.9), name=f'■ Bulge (M: {M_bulge_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Bulge</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
                                     if n_disk > 0:
                                         x, y, z, v, c_data = sample_component(m_disk, n_disk, is_spherical=False, z_thickness=0.2)
-                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=3, symbol='diamond', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.8), name=f'★ Stellar Disk (M: {M_disk_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Stellar Disk</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
+                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=5.5, symbol='diamond', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.8), name=f'★ Stellar Disk (M: {M_disk_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Stellar Disk</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
                                     if n_gas > 0:
                                         x, y, z, v, c_data = sample_component(m_gas, n_gas, is_spherical=False, z_thickness=0.1)
-                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=4, symbol='cross', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.9), name=f'✖ Gas Disk (M: {M_gas_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Gas</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
+                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=6, symbol='cross', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.9), name=f'✖ Gas Disk (M: {M_gas_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Gas</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
                                     if n_dm > 0:
                                         x, y, z, v, c_data = sample_component(M_dm_grid, n_dm, is_spherical=True)
-                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=3, symbol='circle', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.3), name=f'● DM Halo (M: {M_dm_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Dark Matter</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
+                                        traces.append(go.Scatter3d(x=x, y=y, z=z, mode='markers', marker=dict(size=5.5, symbol='circle', color=v, colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, opacity=0.3), name=f'● DM Halo (M: {M_dm_tot:.1e} M_☉)', customdata=c_data, hovertemplate="<b>Dark Matter</b><br>Radius: %{customdata[0]:.1f} kpc<br>Velocity: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"))
 
                                     for trace in traces:
                                         fig.add_trace(trace)
-                                        
+
                                     fig.add_trace(go.Scatter3d(x=[None], y=[None], z=[None], mode='markers', marker=dict(colorscale='turbo', cmin=v_min_gal, cmax=c_max_bright, showscale=True, colorbar=custom_colorbar), showlegend=False, hoverinfo='skip'))
                                 else:
                                     title_label.set_text("Waiting for valid Galaxy Data...")
                                     fig.add_trace(go.Scatter3d(x=[0], y=[0], z=[0], mode='markers', marker=dict(color='rgba(0,0,0,0)')))
 
                                 fig.update_layout(
-    scene=dict(xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), bgcolor='rgb(15, 23, 42)', aspectmode='cube'),
-    margin=dict(l=85, r=10, b=10, t=10), paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgba(0,0,0,0)',
-    legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01),
-    autosize=True
-)
+                                    scene=dict(
+                                        xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        bgcolor='rgb(15, 23, 42)', aspectmode='cube'
+                                    ),
+                                    margin=dict(l=110, r=10, b=10, t=10),
+                                    paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgba(0,0,0,0)',
+                                    legend=dict(
+                                        font=dict(color='white', size=16),
+                                        itemsizing='constant',
+                                        bgcolor='rgba(15, 23, 42, 0.75)',
+                                        bordercolor='rgba(148, 163, 184, 0.4)',
+                                        borderwidth=1,
+                                        yanchor="top", y=0.96, xanchor="left", x=0.01
+                                    ),
+                                    autosize=True
+                                )
 
                                 global my_galaxy_3d_plot
                                 my_galaxy_3d_plot = ui.plotly(fig).classes(
@@ -2399,13 +2415,13 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                     with ui.column().classes('w-full max-w-[560px] shrink-0 plot-card-3d'):
                                                         with ui.pyplot(figsize=(5.5, 4.5), close=True, clear=True).classes('w-full'):
                                                             plt.plot(r_arr, rho_burkert, '-', color='darkorange', linewidth=2.5, label='Burkert Density')
-                                                            plt.xlabel('Radius (kpc)', fontsize=10)
-                                                            plt.ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=10)
+                                                            plt.xlabel('Radius (kpc)', fontsize=13)
+                                                            plt.ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=13)
                                                             plt.yscale('log')
-                                                            plt.title(f'DM Density Profile: {gal_name}', fontsize=12, fontweight='bold')
+                                                            plt.title(f'DM Density Profile: {gal_name}', fontsize=15, fontweight='bold')
                                                             plt.grid(True, linestyle='--', alpha=0.6)
-                                                            plt.legend(fontsize=10)
-                                                            plt.tight_layout()
+                                                            plt.legend(fontsize=13)
+                                                            plt.tight_layout(pad=0.35)
                                                 else:
                                                     ui.label("Load a galaxy to see its Dark Matter density profile.").classes('text-gray-500 italic text-center')
 
@@ -2588,35 +2604,33 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         combined_exercises_content()
                    
                     
-                    with ui.row().classes('w-full items-center justify-center gap-4'):
-                        galaxy_files = [f for f in os.listdir(GALAXY_DATA_PATH) if f.endswith(('.txt', '.dat', '.csv'))]
+                    galaxy_files = [f for f in os.listdir(GALAXY_DATA_PATH) if f.endswith(('.txt', '.dat', '.csv'))]
+                    if not galaxy_files:
+                        warning_box("Nessun file di galassia trovato in GALAXY_DATA_PATH").classes("text-red-500")
+                        galaxy_files = []
+                    default_galaxy = "NGC3198.txt" if "NGC3198.txt" in galaxy_files else (galaxy_files[0] if galaxy_files else None)
+                    galaxy_options = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
 
-                        if not galaxy_files:
-                            warning_box("Nessun file di galassia trovato in GALAXY_DATA_PATH").classes("text-red-500")
-                            galaxy_files = []
-
-                        default_galaxy = "NGC3198.txt" if "NGC3198.txt" in galaxy_files else (galaxy_files[0] if galaxy_files else None)
-                        
-
-                        galaxy_options = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
-                        galaxy_select = ui.select(
-                            galaxy_options,
-                            value=default_galaxy,
-                            label='Select a Galaxy Dataset'
-                        ).classes('w-1/2 max-w-md').props('id=galaxy_selector aria-label="Galaxy dataset selector" role=listbox tabindex=0')
-                        aria_button("Instructions","Instruction for galaxy panel",on_click=safe_click(lambda: [info_galaxy.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
-                "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded" )
-                        
+                    with ui.row().classes('w-full items-center justify-center gap-4 mt-1'):
+                        aria_button("Instructions", "Instruction for galaxy panel", on_click=safe_click(lambda: [info_galaxy.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
+                            "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                        )
                         aria_button(
-                            "Scientific Info", 
+                            "Scientific Info",
                             "Read detailed information about computational steps and morphology",
-                            on_click=lambda: [comp_notes_content.refresh(), comp_physics_dialog.open(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")
-            ]
+                            on_click=lambda: [comp_notes_content.refresh(), comp_physics_dialog.open(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]
                         ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
-                        
-                        aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_rot.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded")
-                        
-                    
+                        aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_rot.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
+                            "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
+                        )
+
+                    galaxy_select = uniform_selector(
+                        "Select a Galaxy:",
+                        options=galaxy_options,
+                        value=default_galaxy,
+                        aria_label="Galaxy dataset selector",
+                        width_cls='w-64'
+                    )
                         
                         
 
@@ -2924,8 +2938,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ax.set_xlim(x_min_chi, x_max_chi)
                                     ax.set_ylim(y_min_chi, y_max_chi)
 
-                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=10)
-                                ax.set_ylabel(r"$\chi^2$", fontsize=10)
+                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=13)
+                                ax.set_ylabel(r"$\chi^2$", fontsize=13)
                                 ax.grid(True)
 
                                 handles, labels = ax.get_legend_handles_labels()
@@ -2948,9 +2962,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         horizontalalignment='center',
                                         verticalalignment='top',
                                         bbox=dict(boxstyle='round,pad=0.35', facecolor='white', alpha=0.94, edgecolor='lightgray'))
-                                plt.title("χ² Minimization",fontsize=12,fontweight='bold')
-                                plt.tight_layout()
-                                ui.element('div').props('role=status aria-live=polite tabindex=0 aria-label=Plot showing chi-square minimization curve; X axis is dark matter mass fraction, Y axis is chi-square')
+                                plt.title("χ² Minimization",fontsize=15,fontweight='bold')
+                                plt.tight_layout(pad=0.35)
+                                ui.element('div').props('role=status aria-live=polite tabindex=0 aria-label=Plot showing chi-square minimization curve; X axis is dark matter mass fraction, Y axis is chi-square').classes('hidden')
 
             
                     
@@ -3017,7 +3031,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     # --- DIALOG INTERATTIVO CHI-QUADRO E DISTANZE VERTICALI ---
                     with ui.dialog() as chi2_lab_dialog, ui.card().style(
                         'width: 1180px; max-width: 95vw; height: 90vh;'
-                    ).classes('p-6 overflow-hidden flex flex-col bg-white').props(
+                    ).classes('dialog-viewport p-6 overflow-hidden flex flex-col bg-white').props(
                         'role=dialog aria-modal=true aria-label="Interactive Chi-squared and residuals explorer"'
                     ):
                         # Intestazione
@@ -3222,12 +3236,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     with ui.row().classes('w-full items-stretch justify-between no-wrap gap-2 px-2'):
                     
                       
-                        with ui.column().classes('w-[260px] flex-shrink-0 p-2 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
-                                
-                               
-                            with ui.column().classes('w-full gap-1 p-0 m-0'):
-                                galaxy_title_label = ui.label("Galaxy Info: ---").classes("text-xl font-bold text-blue-800 m-0 leading-tight whitespace-nowrap")
-                               
+                        with ui.column().classes('w-[285px] flex-shrink-0 p-3 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
+                            with ui.column().classes('w-full gap-2 p-0 m-0'):
+                                galaxy_title_label = ui.label("Galaxy Info: ---").classes("text-2xl font-bold text-blue-900 m-0 leading-tight")
                                 async def open_galaxy_3d():
                                     evaluate_dm_status_dialog()
                                     target_fraction = 0.5
@@ -3252,11 +3263,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     galaxy_3d_dialog.open()
                                     ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
                                                                
-                                galaxy_img_disp = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged galaxy image and data table"').on('click', table_dialog2.open).on('keydown.enter', table_dialog2.open)
+                                galaxy_img_disp = ui.image().classes('w-full h-36 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged galaxy image and data table"').on('click', table_dialog2.open).on('keydown.enter', table_dialog2.open)
                                 with galaxy_img_disp:
                                     ui.tooltip('Click to enlarge image & view data table')
-                                aria_button("Explore 3D Model", "Open interactive 3D Galaxy model", on_click=open_galaxy_3d, icon="view_in_ar").classes('w-full !bg-indigo-600 hover:!bg-indigo-700 text-white font-bold text-xs py-1 mt-1 rounded-lg shadow-sm').props('dense no-caps')
-                                galaxy_info_content = ui.column().classes('w-full text-sm text-gray-700 gap-0 p-0 m-0')
+                                galaxy_info_content = ui.column().classes('w-full text-base text-slate-900 gap-1 p-0 m-0')
+
+                            aria_button("Explore 3D Model", "Open interactive 3D Galaxy model", on_click=open_galaxy_3d, icon="view_in_ar").classes(
+                                'w-full !bg-green-600 hover:!bg-green-700 text-white font-bold text-base py-2.5 mt-3 rounded-xl shadow-md'
+                            ).props('no-caps')
             
                         with ui.column().classes('w-full justify-between items-center'):
                             plot_container = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
@@ -3393,11 +3407,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             galaxy_info_content.clear()
                             with galaxy_info_content:
                                 html_info_box(f"""
-                                    <ul class="list-none pl-2 space-y-1 text-sm text-gray-800">
+                                    <ul class="list-none pl-1 space-y-2.5 text-base md:text-lg text-slate-900 leading-snug">
                                         <li><b>M<sub>tot</sub>:</b> {format_sci(val_m_tot)} M<sub>☉</sub></li>
-                                        <li><b>M<sub>DM</sub>:</b> {format_sci(M_dm_tot)} M<sub>☉</sub> <span style="color: #0284c7; font-weight: bold;">({dm_ratio_gal*100:.1f}%)</span></li>
+                                        <li><b>M<sub>DM</sub>:</b> {format_sci(M_dm_tot)} M<sub>☉</sub> <span style="color: #0369a1; font-weight: bold;">({dm_ratio_gal*100:.1f}%)</span></li>
                                         <li><b>M<sub>bar</sub>:</b> {format_sci(val_m_bar)} M<sub>☉</sub></li>
-                                       <li><b>v<sub>obs,mean</sub>:</b> {np.nanmean(v_obs_ngc):.1f} km/s</li>
+                                        <li><b>v<sub>obs,mean</sub>:</b> {np.nanmean(v_obs_ngc):.1f} km/s</li>
                                         <li><b>v<sub>sim,mean</sub>:</b> {np.nanmean(v_total_curve):.1f} km/s</li>
                                     </ul>
                                 """)
@@ -3446,19 +3460,19 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ax.xaxis.set_major_formatter(plt.ScalarFormatter(useMathText=True))
                                     ax.ticklabel_format(style='sci', axis='x', scilimits=(0,0))
                                     
-                                    plt.xlabel('Radius (kpc)', fontsize=10)
-                                    plt.ylabel('Velocity (km/s)', fontsize=10)
+                                    plt.xlabel('Radius (kpc)', fontsize=13)
+                                    plt.ylabel('Velocity (km/s)', fontsize=13)
                                     galaxy_name_for_title = clean_dataset_name(current_galaxy_name)
-                                    plt.title('Galaxy rotation curve', fontsize=12,fontweight='bold')
+                                    plt.title('Galaxy rotation curve', fontsize=15,fontweight='bold')
                                 
                                     max_vel_plot = np.nanmax([np.nanmax(v_obs_ngc + v_err_ngc), np.nanmax(v_total_curve), np.nanmax(v_baryonic)]) if len(v_obs_ngc) > 0 else 300
                                     max_rad_plot = np.nanmax(r_ngc) if len(r_ngc) > 0 and not np.isnan(np.nanmax(r_ngc)) else 10.0
                                     plt.ylim(0, max(300, 1.1 * max_vel_plot))
                                     plt.xlim(0, max_rad_plot * 1.1)
                                     plt.grid(True)
-                                    plt.legend(loc='upper left', fontsize=10)
-                                    plt.tight_layout()
-                                    ui.element('div').props('role=status aria-live=polite tabindex=0')
+                                    plt.legend(loc='upper left', fontsize=13)
+                                    plt.tight_layout(pad=0.35)
+                                    ui.element('div').props('role=status aria-live=polite tabindex=0').classes('hidden')
 
 
                         
@@ -3516,18 +3530,18 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     plt.xlim(x_min_mass, x_max_mass)
                                     plt.ylim(y_min_mass, y_max_mass)
 
-                                    plt.xlabel("Radius (kpc)", fontsize=10)
-                                    plt.ylabel("Mass ($M_\\odot$)", fontsize=10)
+                                    plt.xlabel("Radius (kpc)", fontsize=13)
+                                    plt.ylabel("Mass ($M_\\odot$)", fontsize=13)
                                     galaxy_name_for_title = clean_dataset_name(current_galaxy_name)
-                                    plt.title("Galaxy mass ", fontsize=12,fontweight='bold')
+                                    plt.title("Galaxy mass ", fontsize=15,fontweight='bold')
 
-                                    plt.legend(loc='upper left', fontsize=10)
+                                    plt.legend(loc='upper left', fontsize=13)
                                     plt.grid(True)
-                                    plt.tight_layout()
+                                    plt.tight_layout(pad=0.35)
 
                                     ui.element('div').props(
         'role=status aria-live=polite tabindex=0 aria-label=Total mass of the galaxy (from data), DMyonic mass (computed from data) and simulated mass updated with new dark matter value'
-    )
+    ).classes('hidden')
 
 
                         def update_morphology_plot():
@@ -3619,10 +3633,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         ax.set_title(f"Galaxy structure (top-view): {galaxy_name_for_title}",fontsize=16,fontweight='bold')
 
                                         ax.legend(loc='upper right',fontsize=14)
-                                        plt.tight_layout()
+                                        plt.tight_layout(pad=0.35)
                                         ui.element('div').props(
         'role=status aria-live=polite tabindex=0 aria-label=Galaxy morphology representation (from above), showing disk with baryonic component (stars,gas) and halo appears adding dark matter (slider)'
-    )
+    ).classes('hidden')
 
                                  
                     
@@ -3818,8 +3832,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
         
                 with ui.tab_panel('galdm').props('role=tabpanel'):
                 # with ui.card().classes("p-4 !bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg shadow-lg"):
-                    ui.label(" Explore the influence of dark matter on galaxy rotation curves of different datasets.  ").classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-
+                    page_banner("Explore the influence of dark matter on galaxy rotation curves of different datasets.")
                     with ui.dialog() as info_dialog, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('aria-label="Information about the galaxy rotation curve activity" role=dialog'):
                         html_info_box(r"""
         <h3>Analysis Overview</h3>
@@ -3969,33 +3982,33 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                    
 
                         comp_baryonic_dialog.open()
-                    with ui.row().classes('w-full gap-8 justify-center'):
-                        galaxy_files = [f for f in os.listdir(GALAXY_DATA_PATH) if f.endswith(('.txt', '.dat', '.csv'))]
-                        galaxy_file_map = get_data_and_images(GALAXY_DATA_PATH, GALAXY_IMG_PATH)
-                        
-                        if not galaxy_file_map:
-                            ui.label("No galaxy data files found in 'App/galaxy_data/' directory.").classes('text-red-500')
-                        else:
-                        
-                           
-                            galaxy_options_dm = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
-                            galaxy_select = ui.select(galaxy_options_dm, label='Select a Galaxy Dataset').classes('flex-1 max-w-md items-start text-lg')
-                        
-                        
-                        aria_button("Instructions", "Read instructions",on_click=safe_click(lambda: [info_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
-        "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
-    )
+                    galaxy_files = [f for f in os.listdir(GALAXY_DATA_PATH) if f.endswith(('.txt', '.dat', '.csv'))]
+                    galaxy_file_map = get_data_and_images(GALAXY_DATA_PATH, GALAXY_IMG_PATH)
+
+                    with ui.row().classes('w-full gap-4 justify-center mt-1'):
+                        aria_button("Instructions", "Read instructions", on_click=safe_click(lambda: [info_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
+                            "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                        )
                         aria_button(
-    "Scientific Info", 
-    "Open comprehensive dialog for galaxy plots, data, and physics", 
-    on_click=lambda: [
-        open_baryonic_analysis_dialog(), 
-        ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")
-    ]
-).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
-                        aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_mass.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded")
+                            "Scientific Info",
+                            "Open comprehensive dialog for galaxy plots, data, and physics",
+                            on_click=lambda: [open_baryonic_analysis_dialog(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]
+                        ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
+                        aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_mass.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
+                            "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
+                        )
 
-
+                    if not galaxy_file_map:
+                        ui.label("No galaxy data files found in 'App/galaxy_data/' directory.").classes('text-red-500')
+                    else:
+                        galaxy_options_dm = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
+                        galaxy_select = uniform_selector(
+                            "Select a Galaxy:",
+                            options=galaxy_options_dm,
+                            value=sorted(galaxy_files)[0] if galaxy_files else None,
+                            aria_label="Galaxy dataset selector",
+                            width_cls='w-64'
+                        )
                 
 
                     
@@ -4303,14 +4316,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         ax1.plot(r, V_dm, '-', color='purple', linewidth=2, label='Dark Matter')
                                         ax1.plot(r, V_sim, '-', color='green', linewidth=2.5, label='Total Simulated')
                                         
-                                        ax1.set_xlabel('Radius (kpc)', fontsize=12)
-                                        ax1.set_ylabel('Velocity (km/s)', fontsize=12)
+                                        ax1.set_xlabel('Radius (kpc)', fontsize=15)
+                                        ax1.set_ylabel('Velocity (km/s)', fontsize=15)
                                         ax1.set_ylim(0, max(np.nanmax(vobs), np.nanmax(V_sim)) * 1.15)
                                         ax1.grid(True, linestyle='--', alpha=0.6)
                                         
                                         ax2 = ax1.twinx()
                                         ax2.plot(r, rho_burkert_array, '-', color='darkorange', linewidth=2.5, label='Burkert Density')
-                                        ax2.set_ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=12, color='darkorange')
+                                        ax2.set_ylabel(r'DM Density ($M_\odot / kpc^3$)', fontsize=15, color='darkorange')
                                         ax2.set_yscale('log')
                                         ax2.tick_params(axis='y', labelcolor='darkorange')
                                         
@@ -4318,8 +4331,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         
                                         lines_1, labels_1 = ax1.get_legend_handles_labels()
                                         lines_2, labels_2 = ax2.get_legend_handles_labels()
-                                        ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc='center right', fontsize=10)
-                                        plt.tight_layout()
+                                        ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc='center right', fontsize=13)
+                                        plt.tight_layout(pad=0.35)
                     
                  
                     galaxy_select.on('update:model-value', lambda e: [update_plots_popup.refresh(), update_galaxy_mass_analysis.refresh()])
@@ -4399,7 +4412,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 #panel cluster
                 with ui.tab_panel('cluster').props('role=tabpanel'):
                  
-                    ui.label("Analyze the velocity distribution to unveil the reason of larger mass in galaxy clusters.").classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Analyze the velocity distribution to unveil the reason of larger mass in galaxy clusters.")
                     plot_state = {'id': 0}  
                     cluster_state = {
                         "select": "Abell1656(Coma).csv", 
@@ -4939,7 +4952,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         """)
                         aria_button("Close", "close", on_click=cluster_3d_info_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded mt-2")
 
-                    with ui.dialog() as cluster_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('p-4 overflow-hidden flex flex-col no-wrap gap-1 bg-white').props('aria-label="3D Cluster Model" role=dialog'):
+                    with ui.dialog() as cluster_3d_dialog, ui.card().style('width: 1200px; max-width: 95vw; height: 90vh;').classes('dialog-viewport p-4 overflow-hidden flex flex-col no-wrap gap-1 bg-white').props('aria-label="3D Cluster Model" role=dialog'):
                         
                         with ui.row().classes('w-full justify-between items-center mb-1 shrink-0'):
                             ui.label("Cluster structure and mass distribution").classes("text-2xl font-bold text-slate-800")
@@ -4956,8 +4969,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 .props('color=purple label-always label-value="0.0%"')
                             dialog_cluster_dm_badge = ui.html(
                                 'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
-                            ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-sm font-medium border border-purple-300')
-
+                            ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-base font-bold border border-purple-300')
                         def evaluate_cluster_dm_status_dialog(e=None):
                             try:
                                 if len(cluster_state.get('observed_vel', [])) == 0:
@@ -4992,12 +5004,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         def render_3d_cluster_plot():
                             plot_3d_cluster_container.clear()
                             with plot_3d_cluster_container:
-                                title_label = ui.label("").classes("text-lg font-bold text-slate-800 shrink-0 text-center w-full")
+                                title_label = ui.label("").classes("text-2xl font-bold text-slate-800 shrink-0 text-center w-full")
+                                plot_3d_hint()
                                 fig = go.Figure()
 
                                 custom_colorbar = dict(
-                                    title=dict(text="Velocity<br>Dispersion<br>(km/s)", font=dict(color='white', size=12), side='top'),
-                                    tickfont=dict(color='white', size=11), x=-0.02, xanchor='right', thickness=15
+                                    title=dict(text="Velocity<br>Dispersion<br>(km/s)", font=dict(color='white', size=16), side='top'),
+                                    tickfont=dict(color='white', size=15),
+                                    x=-0.02, xanchor='right', thickness=22, len=0.88
                                 )
                                 r_max_plot = 2000.0
 
@@ -5075,7 +5089,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         c_data_gal = np.stack((r_gal, np.full_like(r_gal, m_stars_tot)), axis=-1)
                                         traces.append(go.Scatter3d(
                                             x=x_gal, y=y_gal, z=z_gal, mode='markers',
-                                            marker=dict(size=3, symbol='square', color=v_gal_peculiar, colorscale='turbo', cmin=c_min_plot, cmax=c_max_plot, opacity=0.9),
+                                            marker=dict(size=5.5, symbol='square', color=v_gal_peculiar, colorscale='turbo', cmin=c_min_plot, cmax=c_max_plot, opacity=0.9),
                                             name=f'■ Galaxies (M: {m_stars_tot:.1e} M_☉)', customdata=c_data_gal,
                                             hovertemplate="<b>Galaxies (Real Data)</b><br>Radius: %{customdata[0]:.0f} kpc<br>Dispersion: %{marker.color:.0f} km/s<br>Total Stellar Mass: %{customdata[1]:.1e} M_☉"
                                         ))
@@ -5084,7 +5098,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         x, y, z, v, c_data = sample_cluster_component(M_gas_enclosed, n_gas)
                                         traces.append(go.Scatter3d(
                                             x=x, y=y, z=z, mode='markers',
-                                            marker=dict(size=3, symbol='cross', color=v, colorscale='turbo', cmin=c_min_plot, cmax=c_max_plot, opacity=0.4),
+                                            marker=dict(size=5.5, symbol='cross', color=v, colorscale='turbo', cmin=c_min_plot, cmax=c_max_plot, opacity=0.4),
                                             name=f'✖ Hot Gas (M: {m_gas_global_fixed:.1e} M_☉)', customdata=c_data,
                                             hovertemplate="<b>Intracluster Gas</b><br>Radius: %{customdata[0]:.0f} kpc<br>Dispersion: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"
                                         ))
@@ -5093,7 +5107,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         x, y, z, v, c_data = sample_cluster_component(M_dm_enclosed, n_dm)
                                         traces.append(go.Scatter3d(
                                             x=x, y=y, z=z, mode='markers',
-                                            marker=dict(size=2, symbol='circle', color=v, colorscale='turbo', cmin=c_min_plot, cmax=c_max_plot, opacity=0.15),
+                                            marker=dict(size=4.5, symbol='circle', color=v, colorscale='turbo', cmin=c_min_plot, cmax=c_max_plot, opacity=0.15),
                                             name=f'● DM Halo (M: {current_M_DM:.1e} M_☉)', customdata=c_data,
                                             hovertemplate="<b>Dark Matter Halo</b><br>Radius: %{customdata[0]:.0f} kpc<br>Dispersion: %{marker.color:.0f} km/s<br>Enclosed Mass: %{customdata[1]:.1e} M_☉"
                                         ))
@@ -5111,11 +5125,25 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     fig.add_trace(go.Scatter3d(x=[0], y=[0], z=[0], mode='markers', marker=dict(color='rgba(0,0,0,0)')))
 
                                 fig.update_layout(
-    scene=dict(xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]), bgcolor='rgb(15, 23, 42)', aspectmode='cube'),
-    margin=dict(l=85, r=10, b=10, t=10), paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgba(0,0,0,0)',
-    legend=dict(font=dict(color='white'), yanchor="top", y=0.95, xanchor="left", x=0.01),
-    autosize=True
-)
+                                    scene=dict(
+                                        xaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        yaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        zaxis=dict(visible=False, range=[-r_max_plot, r_max_plot]),
+                                        bgcolor='rgb(15, 23, 42)', aspectmode='cube'
+                                    ),
+                                    margin=dict(l=115, r=10, b=10, t=10),
+                                    paper_bgcolor='rgb(15, 23, 42)', plot_bgcolor='rgba(0,0,0,0)',
+                                    legend=dict(
+                                        font=dict(color='white', size=16),
+                                        itemsizing='constant',
+                                        bgcolor='rgba(15, 23, 42, 0.75)',
+                                        bordercolor='rgba(148, 163, 184, 0.4)',
+                                        borderwidth=1,
+                                        yanchor="top", y=0.96, xanchor="left", x=0.01
+                                    ),
+                                    autosize=True
+                                )
+
 
                                 global my_cluster_3d_plot
                                 my_cluster_3d_plot = ui.plotly(fig).classes(
@@ -5243,47 +5271,44 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         await start_simulation_logic() 
                         
                         
-                    with ui.row().classes('w-full justify-center gap-8'):
-                        DEFAULT_CLUSTER = "Abell1656(Coma).csv" 
-                        #DEFAULT_CLUSTER = "Abell0080.txt"
+                    with ui.column().classes('w-full items-center gap-2'):
+                        DEFAULT_CLUSTER = "Abell1656(Coma).csv"
                         cluster_name = None
-
-
                         dataset_files = [
                             f for f in os.listdir(CLUSTER_DATA_PATH)
                             if f.lower().endswith(('.txt', '.dat', '.csv'))
                         ]
                         if DEFAULT_CLUSTER not in dataset_files:
                             dataset_files.insert(0, DEFAULT_CLUSTER)
-                            
-                            
-                    
                         dataset_options = {f: clean_dataset_name(f) for f in dataset_files}
-                        dataset_selector = ui.select(
+                        cluster_file_map = get_data_and_images(CLUSTER_DATA_PATH, CLUSTER_IMG_PATH)
+
+                        with ui.row().classes('w-full justify-center gap-4 mt-1'):
+                            aria_button("Instructions", "Read the instructions", on_click=safe_click(lambda: [instruction_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
+                                "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                            )
+                            aria_button(
+                                "Scientific Info",
+                                "Open the full cluster analysis including notes, Chi2, and simulations",
+                                on_click=lambda: [open_cluster_analysis_dialog2(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]
+                            ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
+                            aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_clust.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
+                                "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
+                            )
+
+                        dataset_selector = uniform_selector(
+                            "Select a Cluster:",
                             options=dataset_options,
                             value=DEFAULT_CLUSTER,
-                            label='Select a Cluster Dataset'
-                        ).classes('w-1/2 max-w-md').props('id=cluster_selector aria-label="Cluster dataset selector" role=listbox tabindex=0')    
-                    
-                        select=dataset_selector.value
+                            aria_label="Cluster dataset selector",
+                            width_cls='w-64'
+                        )
+                        select = dataset_selector.value
+                        
                         
 
                     
-                        cluster_file_map = get_data_and_images(CLUSTER_DATA_PATH, CLUSTER_IMG_PATH)
-                        aria_button("Instructions", "Read the instructions",on_click=safe_click(lambda: [instruction_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
-                "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded")  
-                            
-                        aria_button(
-    "Scientific Info", 
-    "Open the full cluster analysis including notes, Chi2, and simulations", 
-    on_click=lambda: [open_cluster_analysis_dialog2(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]
-    ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
-                        
-
-                        
-                        
-                        aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_clust.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded") 
-                         
+                       
                     
                             
                             
@@ -5513,8 +5538,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ax.set_xlim(0.0, x_max_chi_fallback)
                                     ax.set_ylim(0.0, 10.0)
 
-                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=10)
-                                ax.set_ylabel(r"$\chi^2_{\mathrm{binned}}$", fontsize=10)
+                                ax.set_xlabel(r"$M_{\mathrm{DM}}/M_{\mathrm{tot}}$", fontsize=13)
+                                ax.set_ylabel(r"$\chi^2_{\mathrm{binned}}$", fontsize=13)
                                 ax.grid(True)
 
                                 handles, labels = ax.get_legend_handles_labels()
@@ -5539,8 +5564,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         verticalalignment='top',
                                         bbox=dict(boxstyle='round,pad=0.35', facecolor='white', alpha=0.94, edgecolor='lightgray'))
 
-                                plt.title("χ² Minimization", fontsize=12, fontweight='bold')
-                                plt.tight_layout()
+                                plt.title("χ² Minimization", fontsize=15, fontweight='bold')
+                                plt.tight_layout(pad=0.35)
                     
                    
                     def add_cluster_chi2_point():
@@ -5657,7 +5682,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         # --- DIALOG INTERATTIVO CHI-QUADRO BINNED PER CLUSTER ---
                         with ui.dialog() as cluster_chi2_lab_dialog, ui.card().style(
                             'width: 1180px; max-width: 95vw; height: 90vh;'
-                        ).classes('p-6 overflow-hidden flex flex-col bg-white').props(
+                        ).classes('dialog-viewport p-6 overflow-hidden flex flex-col bg-white').props(
                             'role=dialog aria-modal=true aria-label="Interactive Cluster binned Chi-squared explorer"'
                         ):
                             # Intestazione
@@ -5901,23 +5926,25 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         with ui.row().classes('w-full items-stretch justify-between no-wrap gap-2 px-2'):
                       
-                            with ui.column().classes('w-[300px] flex-shrink-0 p-2 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
-                            
-                                with ui.column().classes('w-full gap-1 p-0 m-0'):
-                                    cluster_title_label = ui.label("Cluster Info: ---").classes("text-xl font-bold text-blue-800 mb-2 whitespace-nowrap")
-                                    
+                            with ui.column().classes('w-[300px] flex-shrink-0 p-3 bg-blue-50 rounded-2xl border border-blue-200 border-b-4 border-b-blue-300 shadow-2xl flex flex-col justify-between overflow-hidden'):
+                                with ui.column().classes('w-full gap-2 p-0 m-0'):
+                                    cluster_title_label = ui.label("Cluster Info: ---").classes("text-2xl font-bold text-blue-900 m-0 leading-tight")
+
                                     async def open_cluster_3d():
-                                        evaluate_cluster_dm_status_dialog() 
+                                        evaluate_cluster_dm_status_dialog()
                                         render_3d_cluster_plot.refresh()
                                         await asyncio.sleep(0.1)
                                         cluster_3d_dialog.open()
                                         ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
-                                        
-                                    cluster_img_display = ui.image().classes('w-full h-28 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged cluster image and data table"').on('click', table_dialog_cluster.open).on('keydown.enter', table_dialog_cluster.open)
+
+                                    cluster_img_display = ui.image().classes('w-full h-36 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged cluster image and data table"').on('click', table_dialog_cluster.open).on('keydown.enter', table_dialog_cluster.open)
                                     with cluster_img_display:
                                         ui.tooltip('Click to enlarge image & view data table')
-                                    aria_button("Explore 3D Model", "Open interactive 3D Cluster model", on_click=open_cluster_3d, icon="view_in_ar").classes('w-full !bg-indigo-600 hover:!bg-indigo-700 text-white font-bold text-xs py-1 mt-1 rounded-lg shadow-sm').props('dense no-caps')
-                                    cluster_info_content = ui.column().classes('w-full text-sm text-gray-700 gap-0 p-0 m-0')
+                                    cluster_info_content = ui.column().classes('w-full text-base text-slate-900 gap-1 p-0 m-0')
+
+                                aria_button("Explore 3D Model", "Open interactive 3D Cluster model", on_click=open_cluster_3d, icon="view_in_ar").classes(
+                                    'w-full !bg-green-600 hover:!bg-green-700 text-white font-bold text-base py-2.5 mt-3 rounded-xl shadow-md'
+                                ).props('no-caps')
                             with ui.column().classes('w-full justify-between items-center'):
                                 plot_container_histo = ui.column().classes('w-full flex-1 justify-center items-center gap-0 plot-card-3d')
                                 with ui.row().classes('w-full justify-center mt-2'):
@@ -6168,9 +6195,9 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             cluster_info_content.clear()
                             with cluster_info_content:
                                 html_info_box(f"""
-                                    <ul class="list-none pl-2 space-y-1 text-sm text-gray-800">
+                                    <ul class="list-none pl-1 space-y-2.5 text-base md:text-lg text-slate-900 leading-snug">
                                         <li><b>M<sub>tot</sub>:</b> {format_sci(displayed_M_tot)} M<sub>☉</sub></li>
-                                        <li><b>M<sub>DM</sub>:</b> {format_sci(displayed_M_DM)} M<sub>☉</sub> <span style="color: #0284c7; font-weight: bold;">({dm_ratio_display*100:.1f}%)</span></li>
+                                        <li><b>M<sub>DM</sub>:</b> {format_sci(displayed_M_DM)} M<sub>☉</sub> <span style="color: #0369a1; font-weight: bold;">({dm_ratio_display*100:.1f}%)</span></li>
                                         <li><b>M<sub>bar</sub>:</b> {format_sci(M_bar_tot_fixed)} M<sub>☉</sub></li>
                                         <li><b>σ<sub>obs</sub>:</b> {sigma_obs:.1f} km/s</li>
                                         <li><b>σ<sub>sim</sub>:</b> {sigma_sim:.1f} km/s</li>
@@ -6239,15 +6266,15 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                             plt.axhline(0.0, color='gray', linestyle=':', linewidth=1, alpha=0.7)
                                             plt.xlim(0, float(y_max))
                                             plt.ylim(-float(x_lim), float(x_lim))
-                                            plt.ylabel('Velocity [km/s]', fontsize=10)
-                                            plt.xlabel('N° of Galaxies', fontsize=10)
-                                            plt.title('Histogram of velocities distribution', fontsize=12, fontweight='bold')
-                                            plt.legend(fontsize=10, loc='upper right')
-                                            plt.tight_layout()
+                                            plt.ylabel('Velocity [km/s]', fontsize=13)
+                                            plt.xlabel('N° of Galaxies', fontsize=13)
+                                            plt.title('Histogram of velocities distribution', fontsize=15, fontweight='bold')
+                                            plt.legend(fontsize=13, loc='upper right')
+                                            plt.tight_layout(pad=0.35)
                                             plt.grid(True, axis='y', linestyle='--', alpha=0.7)
                                             ui.element('div').props(
                                                 'role=status aria-live=polite tabindex=0 aria-label=Histogram showing the observed peculiar velocities of galaxies in the cluster in blue, the baryonic component in red and the simulated velocities in green, which depend on the dark matter fraction set by the slider'
-                                            )
+                                            ).classes('hidden')
 
                                     with plot_container_scatter:
                                         plot_container_scatter.clear()
@@ -6264,15 +6291,15 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                             plt.axhline(0.0, color='gray', linestyle=':', linewidth=1, alpha=0.7)
                                             plt.xlim(0, r_max + r_padding)
                                             plt.ylim(-float(x_lim), float(x_lim))
-                                            plt.xlabel('Radius [kpc]', fontsize=10)
-                                            plt.ylabel('Velocity [km/s]', fontsize=10)
-                                            plt.title('Cluster galaxies velocities', fontsize=12, fontweight='bold')
-                                            plt.legend(fontsize=10, loc='upper right')
+                                            plt.xlabel('Radius [kpc]', fontsize=13)
+                                            plt.ylabel('Velocity [km/s]', fontsize=13)
+                                            plt.title('Cluster galaxies velocities', fontsize=15, fontweight='bold')
+                                            plt.legend(fontsize=13, loc='upper right')
                                             plt.grid(True, linestyle='--', alpha=0.7)
-                                            plt.tight_layout()
+                                            plt.tight_layout(pad=0.35)
                                             ui.element('div').props(
                                                 'role=status aria-live=polite tabindex=0 aria-label=Scatter plot showing the observed peculiar velocities of galaxies in the cluster in blue, the baryonic component in red and the simulated velocities in green, which depend on the dark matter fraction set by the slider'
-                                            )
+                                            ).classes('hidden')
                                 except Exception as ex:
                                     print(f"Render error in update_coma_histogram_v2: {ex}")
                                     return
@@ -6345,7 +6372,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 #panel cluster exercise
                 with ui.tab_panel('clusdm').props('role=tabpanel'):
                     #with ui.card().classes("p-4 !bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg shadow-lg"):
-                    ui.label("Explore how virial theorem reveals dark matter in galaxy clusters. ").classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Explore how virial theorem reveals dark matter in galaxy clusters.")
                     with ui.dialog() as inst_dialog, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('aria-label=Instructions for cluster mass activities'):
                         html_info_box(r"""
         <h3>Cluster Mass Analysis</h3>
@@ -6439,8 +6466,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         ax.hist(v_bar, bins=bins, weights=pesi, histtype='step', linewidth=2, color='red', label='Baryonic')
                                         ax.hist(v_sim_tot, bins=bins, weights=pesi, histtype='step', linewidth=3, color='green', label='Total Simulated')
                                         ax.set_title(f"{os.path.splitext(selected_file)[0]}", fontsize=14, fontweight='bold')
-                                        ax.set_xlabel('Velocity (km/s)', fontsize=12)
-                                        ax.set_ylabel('Number of Galaxies', fontsize=12)
+                                        ax.set_xlabel('Velocity (km/s)', fontsize=15)
+                                        ax.set_ylabel('Number of Galaxies', fontsize=15)
                                         ax.set_xlim(-x_lim, x_lim)
                                         ax.legend(fontsize=11)
                                         ax.grid(True, axis='y', linestyle='--', alpha=0.5)
@@ -6779,7 +6806,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         comp_cluster_dialog.open()
                         
                         ui.run_javascript("if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); }")
-                    with ui.row().classes('w-full justify-center '):
+                    with ui.column().classes('w-full items-center gap-2'):
                         cluster_files = [f for f in os.listdir(CLUSTER_DATA_PATH) if f.endswith(('.txt', '.dat', '.csv'))]
                         if "Abell1656(Coma).csv" not in cluster_files and os.path.exists(os.path.join(DATA_DIR, "Abell1656(Coma).csv")):
                             cluster_files.insert(0, "Abell1656(Coma).csv")
@@ -6789,20 +6816,30 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         if os.path.exists(coma_img_path):
                             cluster_file_map["Abell1656(Coma).csv"] = coma_img_path
 
+                        with ui.row().classes('w-full justify-center gap-4 mt-1'):
+                            aria_button("Instructions", "Read instruction for cluster activities", on_click=safe_click(lambda: [inst_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
+                                "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
+                            )
+                            aria_button(
+                                "Scientific Info",
+                                "Open the full cluster analysis dialog with plots and math",
+                                on_click=lambda: [open_cluster_analysis_dialog(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]
+                            ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
+                            aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_el_gordo.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
+                                "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
+                            )
+
                         if not cluster_files:
                             ui.label("No cluster data files found.").classes('text-red-500')
                         else:
                             cluster_options_dm = {f: clean_dataset_name(f) for f in cluster_files}
-                            cluster_select = ui.select(cluster_options_dm, value=cluster_files[0], label='Select a Cluster Dataset').classes('flex-1 max-w-md items-start text-lg')
-                        aria_button("Instructions", "Read instruction for cluster activities",on_click=safe_click(lambda: [inst_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
-        "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
-    )
-                        aria_button(
-    "Scientific Info", 
-    "Open the full cluster analysis dialog with plots and math", 
-    on_click=lambda: [open_cluster_analysis_dialog(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]
-).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
-                        aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_el_gordo.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded")
+                            cluster_select = uniform_selector(
+                                "Select a Cluster:",
+                                options=cluster_options_dm,
+                                value=cluster_files[0],
+                                aria_label="Cluster dataset selector",
+                                width_cls='w-64'
+                            )
                         
                         ui.add_head_html('''
     <style>

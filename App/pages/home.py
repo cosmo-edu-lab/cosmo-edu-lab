@@ -64,15 +64,9 @@ def create_routes():
                 
         
         with ui.column().classes('w-full items-center p-8'):
-            ui.label(f"Welcome, {app.storage.user.get('name', 'Explorer')}!").classes('text-5xl font-extrabold text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] tracking-wide').props('role=note tabindex=0')
-
-
-        
-            
-            ui.label('\"The cosmos is within us. We are made of star-stuff.\" — Carl Sagan').classes('italic text-3xl text-blue-100 mt-4 font-serif drop-shadow-md text-center ').props(' tabindex=0')
-            
-
-           
+            with ui.column().classes('w-fit max-w-[96vw] mx-auto px-8 py-4 bg-slate-900/75 backdrop-blur-sm border border-slate-500/40 rounded-2xl shadow-lg items-center'):
+                ui.label(f"Welcome, {app.storage.user.get('name', 'Explorer')}!").classes('text-5xl font-extrabold text-white drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)] tracking-wide').props('role=note tabindex=0')
+                ui.label('"The cosmos is within us. We are made of star-stuff." — Carl Sagan').classes('italic text-xl md:text-2xl lg:text-3xl text-blue-100 mt-3 font-serif drop-shadow-md text-center lg:whitespace-nowrap').props('tabindex=0')
             ui.html('''
                 <style>
                     .modulo-container { 
@@ -112,7 +106,7 @@ def create_routes():
                     ('universe', 'Universe Evolution', '⏳'),
                     ('instrument', 'Observational Methods', '📡'),
                     ('galaxy', 'Galaxies', '🌀'),
-                    ('milkyway', 'Milky Way', '🌌'),
+                    ('milky_way', 'Milky Way', '🌌'),
                     ('stars', 'Stars', '✨'),
                     ('particles', 'Particles', '⚛️')
                 ],
@@ -137,35 +131,21 @@ def create_routes():
 
             def handle_card_click(mod):
                 """Quando si clicca sulla CARD principale, forza il ritorno al primo panel di default"""
-                if mod == 1:
-                    key = 'module1_selected'
-                    default_val = 'intro'
-                elif mod == 2:
-                    key = 'module2_selected'
-                    default_val = 'kepler'
-                elif mod == 3:
-                    key = 'module3_selected_tab'
-                    default_val = 'planck'
-                elif mod == 4:
-                    key = 'module4_selected'
-                    default_val = 'redshift'
-                
+                defaults = {
+                    1: ('module1_selected', 'intro'),
+                    2: ('module2_selected', 'kepler'),
+                    3: ('module3_selected_tab', 'planck'),
+                    4: ('module4_selected', 'redshift'),
+                }
+                key, default_val = defaults[mod]
                 app.storage.user[key] = default_val
-                
-                ui.timer(0.1, lambda: (
-                    ui.navigate.to(f'/module{mod}'),
-                    ui.run_javascript("setTimeout(() => document.querySelector('h1, .title')?.focus(), 3600)")
-                ), once=True)
+                ui.navigate.to(f'/module{mod}?tab={default_val}')
 
             def handle_dropdown_click(mod, key, val):
-                """Quando si sceglie una voce dal Quick Access, imposta il pannello specifico"""
+                """Quando si sceglie una voce dal Quick Access, passa il pannello nell'URL (funziona anche in iframe HF)"""
                 app.storage.user[key] = val
-                
-                ui.timer(0.1, lambda: (
-                    ui.navigate.to(f'/module{mod}'),
-                    ui.run_javascript("setTimeout(() => document.querySelector('h1, .title')?.focus(), 3600)")
-                ), once=True)
-            with ui.grid(columns=4).classes('w-full justify-center gap-10 mt-8 mb-8 flex-wrap'):
+                ui.navigate.to(f'/module{mod}?tab={val}')
+            with ui.grid(columns=4).classes('w-full justify-center gap-10 mt-8 mb-8 flex-wrap relative z-30'):
                 module_titles = [
                     "Introduction to Cosmology","Dark Matter","Universe History & CMB" ,"Redshift & Universe Expansion"
                 ]
@@ -243,14 +223,12 @@ def create_routes():
                                         'transition-all duration-200 text-sm px-4 py-2 flex justify-start text-left'
                                     ).props('flat no-caps')
             
-        ui.label    (
-                "Cosmo-Edu Lab is your interactive platform to explore the Universe.\n\n"
-                "Through an immersive journey, bridge the gap \n\n"
+        with ui.row().classes('w-fit max-w-[96vw] mx-auto px-8 py-4 mt-2 mb-6 bg-slate-900/75 backdrop-blur-sm border border-slate-500/40 rounded-2xl shadow-lg justify-center relative z-10'):
+            ui.label(
+                "Cosmo-Edu Lab is your interactive platform to explore the Universe.\n"
+                "Through an immersive journey, bridge the gap\n"
                 "between classical physics and modern cosmology."
-                
-            ).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-            
-          
+            ).classes('font-bold text-xl md:text-2xl text-blue-100 drop-shadow-md text-center lg:whitespace-pre whitespace-pre-wrap leading-relaxed').props('role=heading aria-level=2 tabindex=0')
     @ui.page('/physics-links')
     def physics_links():
       

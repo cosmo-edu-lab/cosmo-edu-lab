@@ -78,11 +78,14 @@ DATA_FILE = 'app_data.json'
 app_data = {'users': {}, 'reflection_log': []}
 
 if getattr(sys, 'frozen', False):
-    # Se siamo nell'eseguibile compilato (Win/Mac/Linux)
-    ASSET_DIR = sys._MEIPASS 
-    USER_DIR = os.path.dirname(sys.executable)
+    ASSET_DIR = sys._MEIPASS
+    # Cartella SEMPRE scrivibile su qualsiasi Windows (anche PC scolastici senza admin)
+    USER_DIR = os.path.join(
+        os.environ.get('LOCALAPPDATA', os.path.expanduser('~')),
+        'Cosmo-Edu-Lab'
+    )
+    os.makedirs(USER_DIR, exist_ok=True)
 else:
-    # Se siamo in locale o su Codespace
     ASSET_DIR = os.path.dirname(os.path.abspath(__file__))
     USER_DIR = ASSET_DIR
 

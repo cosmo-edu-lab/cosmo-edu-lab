@@ -13,6 +13,7 @@ jobs:
   # FASE 1: I 3 computer compilano contemporaneamente e parcheggiano gli ZIP
   build:
     strategy:
+      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -44,21 +45,23 @@ jobs:
       if: matrix.os == 'windows-latest'
       shell: pwsh
       run: |
-        Compress-Archive -Path dist/Cosmo-Edu_Lab_Windows.exe -DestinationPath CosmoEduLab-windows-latest.zip
+        Compress-Archive -Path dist/Cosmo-Edu_Lab_Windows -DestinationPath CosmoEduLab-windows-latest.zip
 
     - name: Prepara lo ZIP (Mac)
       if: matrix.os == 'macos-latest'
       run: |
-        if [ -d "dist/Cosmo-Edu_Lab_Mac.app" ]; then
-          zip -r CosmoEduLab-macos-latest.zip dist/Cosmo-Edu_Lab_Mac.app
+        cd dist
+        if [ -d "Cosmo-Edu_Lab_Mac.app" ]; then
+          zip -r ../CosmoEduLab-macos-latest.zip Cosmo-Edu_Lab_Mac.app
         else
-          zip -j CosmoEduLab-macos-latest.zip dist/Cosmo-Edu_Lab_Mac
+          zip -r ../CosmoEduLab-macos-latest.zip Cosmo-Edu_Lab_Mac
         fi
 
     - name: Prepara lo ZIP (Linux)
       if: matrix.os == 'ubuntu-latest'
       run: |
-        zip -j CosmoEduLab-ubuntu-latest.zip dist/Cosmo-Edu_Lab_Linux
+        cd dist
+        zip -r ../CosmoEduLab-ubuntu-latest.zip Cosmo-Edu_Lab_Linux
 
     - name: Carica l'archivio ZIP temporaneo
       uses: actions/upload-artifact@v4
@@ -67,24 +70,37 @@ jobs:
         path: CosmoEduLab-*.zip
         retention-days: 1
 
-  # FASE 2: Un computer da solo prende i 3 ZIP e aggiorna la release v1.0
+  # FASE 2: Aggiorna la release v1.0 con tutti gli ZIP andati a buon fine
   release:
     needs: build
     runs-on: ubuntu-latest
-    if: github.event_name == 'push'
+    if: always() && github.event_name == 'push' && !cancelled()
     steps:
-    - name: Scarica gli ZIP
+    - name: Scarica gli ZIP disponibili
       uses: actions/download-artifact@v4
+      continue-on-error: true
       with:
         path: artifacts
         merge-multiple: true
 
-    - name: Sovrascrivi la Release v1.0
+    - name: Verifica se esiste almeno uno ZIP
+      id: check_files
+      run: |
+        if ls artifacts/*.zip 1> /dev/null 2>&1; then
+          echo "has_files=true" >> "$GITHUB_OUTPUT"
+          ls -lh artifacts/*.zip
+        else
+          echo "has_files=false" >> "$GITHUB_OUTPUT"
+          echo "Nessun eseguibile compilato con successo."
+        fi
+
+    - name: Sovrascrivi la Release v1.0 con gli eseguibili riusciti
+      if: steps.check_files.outputs.has_files == 'true'
       uses: softprops/action-gh-release@v2
       with:
         tag_name: "v1.0"
         name: "Cosmo-Edu Lab v1.0"
-        target_commitish: "main" 
+        target_commitish: "main"
         files: artifacts/*.zip
         make_latest: true
       env:

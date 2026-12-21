@@ -74,6 +74,26 @@ ui.add_head_html('''
      
     </style>
 ''')
+ui.add_head_html('''
+    <style>
+        .q-notification {
+            font-size: 1.15rem !important;
+            font-weight: 600 !important;
+            padding: 14px 22px !important;
+            border-radius: 14px !important;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6) !important;
+            max-width: min(760px, 92vw) !important;
+            line-height: 1.4 !important;
+        }
+        .q-notification__message {
+            font-size: 1.15rem !important;
+        }
+        .q-notification__actions .q-btn {
+            font-size: 1rem !important;
+            font-weight: 700 !important;
+        }
+    </style>
+''')
 #<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 ui.add_head_html("""
     
@@ -110,77 +130,349 @@ ui.add_head_html("""
 }
 </style>""")
 ui.add_head_html("""<script>
-document.addEventListener('mousedown', function(e) {
-    let card = e.target.closest('.q-dialog .q-card');
-    if (!card) return;
+(function() {
+    if (window.__cosmoDialogEnhancerLoaded) return;
+    window.__cosmoDialogEnhancerLoaded = true;
 
-    // Blocca il trascinamento se si clicca su elementi interattivi o grafici
-    let isInteractive = e.target.closest('button, a, input, textarea, select, .q-btn, .q-slider, canvas, svg, img');
-    if (isInteractive) return;
+    // 1. Trascinamento dei dialoghi col mouse
+    document.addEventListener('mousedown', function(e) {
+        let card = e.target.closest('.q-dialog .q-card');
+        if (!card) return;
 
-    let isDragging = true;
-    let startX = e.clientX;
-    let startY = e.clientY;
-    
-    let style = window.getComputedStyle(card);
-    let matrix = new WebKitCSSMatrix(style.transform);
-    let currentX = matrix.m41;
-    let currentY = matrix.m42;
+        let isInteractive = e.target.closest('button, a, input, textarea, select, .q-btn, .q-slider, canvas, svg, img');
+        if (isInteractive) return;
 
-    function onMouseMove(moveEvent) {
-        if (!isDragging) return;
-        let dx = moveEvent.clientX - startX;
-        let dy = moveEvent.clientY - startY;
-        card.style.transform = `translate(${currentX + dx}px, ${currentY + dy}px)`;
+        let isDragging = true;
+        let startX = e.clientX;
+        let startY = e.clientY;
+
+        let style = window.getComputedStyle(card);
+        let matrix = new WebKitCSSMatrix(style.transform);
+        let currentX = matrix.m41;
+        let currentY = matrix.m42;
+
+        function onMouseMove(moveEvent) {
+            if (!isDragging) return;
+            let dx = moveEvent.clientX - startX;
+            let dy = moveEvent.clientY - startY;
+            card.style.transform = `translate(${currentX + dx}px, ${currentY + dy}px)`;
+        }
+
+        function onMouseUp() {
+            isDragging = false;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        }
+
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
+    });
+
+    function findNativeCloseControls(card) {
+        const candidates = Array.from(card.querySelectorAll('button, .q-btn, i.q-icon'));
+        return candidates.filter(el => {
+            if (el.closest('.q-card') !== card) return false;
+            if (el.dataset.autoInjected === 'true') return false;
+            if (el.dataset.nativeClose === 'true') return true;
+            if (el.tagName === 'I' && el.closest('button, .q-btn')) return false;
+
+            // textContent funziona anche quando display:none (innerText invece diventa vuoto!)
+            const txt = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            const aria = (el.getAttribute('aria-label') || '').toLowerCase();
+
+            if (el.tagName === 'I') {
+                return txt === 'close' && el.classList.contains('cursor-pointer');
+            }
+            const hasCloseIcon = el.innerHTML.includes('>close<');
+            return txt === 'close' || txt === 'x' || txt === '✕' || aria.includes('close') || hasCloseIcon;
+        });
     }
 
-    function onMouseUp() {
-        isDragging = false;
-        document.removeEventListener('mousemove', onMouseMove);
-        document.removeEventListener('mouseup', onMouseUp);
+    function isTopHeaderClose(el, card) {
+        if (el.dataset.isTopClose === 'true') return true;
+        // 1. Bottone posizionato in assoluto in alto (es. quiz e timeline Modulo 1)
+        if (el.classList.contains('absolute') && Array.from(el.classList).some(c => c.startsWith('top-'))) {
+            return true;
+        }
+        // 2. Bottone dentro la barra di intestazione in cima alla card
+        const firstBlock = card.firstElementChild;
+        if (!firstBlock || firstBlock.classList.contains('auto-dialog-topclose-bar')) return false;
+        if (!firstBlock.contains(el)) return false;
+
+        const firstStyle = getComputedStyle(firstBlock);
+        // Header diretto in alto (es. Credits, Intro, Constants, App Map, Reflections, 3D, Chi2 Lab)
+        if (firstBlock.nextElementSibling && firstStyle.display.includes('flex') && firstStyle.flexDirection === 'row') {
+            return true;
+        }
+        // Card con wrapper unico colonna (es. Scientific Info con header + tabs + panels, AI Tutor, Glossary)
+        const innerFirst = firstBlock.firstElementChild;
+        if (innerFirst && innerFirst.contains(el) && innerFirst.nextElementSibling) {
+            return true;
+        }
+        return false;
     }
 
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+    function hideElementAndEmptyRow(el, card) {
+        el.dataset.nativeClose = 'true';
+        el.style.setProperty('display', 'none', 'important');
+        const parent = el.parentElement;
+        if (parent && parent !== card) {
+            const pStyle = getComputedStyle(parent);
+            if (parent.classList.contains('row') || parent.classList.contains('q-row') || pStyle.display === 'flex') {
+                const hasOtherVisible = Array.from(parent.children).some(ch => {
+                    if (ch === el) return false;
+                    return getComputedStyle(ch).display !== 'none';
+                });
+                if (!hasOtherVisible) {
+                    parent.style.setProperty('display', 'none', 'important');
+                }
+            }
+        }
+    }
 
-});
+    function normalizeDialogCloseButtons(card) {
+        if (!card || !document.body.contains(card) || card.dataset.normalizing === '1') return;
+        card.dataset.normalizing = '1';
+        try {
+            const natives = findNativeCloseControls(card);
+            if (natives.length === 0) return;
 
-// 2. Prevenire la sovrapposizione all'apertura
-const observer = new MutationObserver(function(mutations) {
-    mutations.forEach(function(mutation) {
-        mutation.addedNodes.forEach(function(node) {
-            if (node.classList && node.classList.contains('q-dialog')) {
-                let card = node.querySelector('.q-card');
-                if (card && !card.dataset.offsetSet) {
-                    // Crea uno sfalsamento casuale tra -60 e +60 pixel
-                    let offsetX = Math.floor(Math.random() * 120) - 60;
-                    let offsetY = Math.floor(Math.random() * 120) - 60;
-                    card.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
-                    card.dataset.offsetSet = "true";
+            natives.forEach(el => { el.dataset.nativeClose = 'true'; });
+
+            let topNative = null;
+            for (const el of natives) {
+                if (isTopHeaderClose(el, card)) {
+                    topNative = el;
+                    el.dataset.isTopClose = 'true';
+                    break;
+                }
+            }
+
+            if (topNative) {
+                const keepAbsolute = topNative.classList.contains('absolute');
+                topNative.classList.add('auto-dialog-close-x');
+                if (keepAbsolute) {
+                    topNative.style.setProperty('position', 'absolute', 'important');
+                    topNative.style.setProperty('top', '10px', 'important');
+                    topNative.style.setProperty('right', '10px', 'important');
+                    topNative.style.setProperty('z-index', '60', 'important');
+                }
+                if (topNative.textContent.trim() !== '✕') {
+                    topNative.textContent = '✕';
+                }
+                topNative.setAttribute('aria-label', 'Close dialog');
+
+                natives.forEach(el => {
+                    if (el !== topNative) hideElementAndEmptyRow(el, card);
+                });
+                const extraBar = card.querySelector(':scope > .auto-dialog-topclose-bar');
+                if (extraBar) extraBar.remove();
+            } else {
+                natives.forEach(el => hideElementAndEmptyRow(el, card));
+
+                if (!card.querySelector(':scope > .auto-dialog-topclose-bar')) {
+                    const bar = document.createElement('div');
+                    bar.className = 'auto-dialog-topclose-bar';
+
+                    const xBtn = document.createElement('button');
+                    xBtn.type = 'button';
+                    xBtn.className = 'auto-dialog-close-x';
+                    xBtn.dataset.autoInjected = 'true';
+                    xBtn.setAttribute('aria-label', 'Close dialog');
+                    xBtn.textContent = '✕';
+                    xBtn.addEventListener('click', function(ev) {
+                        ev.stopPropagation();
+                        const liveCloses = findNativeCloseControls(card);
+                        if (liveCloses.length > 0) {
+                            liveCloses[liveCloses.length - 1].click();
+                        }
+                    });
+
+                    bar.appendChild(xBtn);
+                    card.insertBefore(bar, card.firstChild);
+                }
+            }
+        } finally {
+            card.dataset.normalizing = '0';
+        }
+    }
+
+    function enhanceDialogCard(card) {
+        if (!card || !document.body.contains(card)) return;
+
+        if (!card.dataset.dialogEnhanced) {
+            card.dataset.dialogEnhanced = 'true';
+
+            if (!card.classList.contains('dialog-viewport')) {
+                const fixedClasses = [
+                    'h-[90vh]', 'h-[85vh]', 'h-[80vh]', 'h-[560px]', 'h-full',
+                    'min-w-[1200px]', 'min-w-[1000px]', 'w-[900px]', 'w-full', 'overflow-hidden'
+                ];
+                fixedClasses.forEach(cls => card.classList.remove(cls));
+                if (card.style.width && card.style.width !== 'fit-content') card.style.width = '';
+                if (card.style.height && card.style.height !== 'auto') card.style.height = '';
+
+                card.querySelectorAll('.h-full').forEach(el => el.classList.remove('h-full'));
+                card.querySelectorAll('.q-tab-panels').forEach(tp => {
+                    tp.classList.remove('flex-1', 'h-full');
+                });
+            }
+
+            const openCards = document.querySelectorAll('.q-dialog .q-card').length;
+            if (openCards > 1) {
+                let offset = (openCards - 1) * 24;
+                card.style.transform = `translate(${offset}px, ${offset}px)`;
+            }
+
+            const cardObs = new MutationObserver(() => normalizeDialogCloseButtons(card));
+            cardObs.observe(card, { childList: true, subtree: true });
+        }
+
+        normalizeDialogCloseButtons(card);
+    }
+
+    let scanScheduled = false;
+    function scanAllOpenDialogs() {
+        if (scanScheduled) return;
+        scanScheduled = true;
+        requestAnimationFrame(() => {
+            scanScheduled = false;
+            document.querySelectorAll('.q-dialog .q-card').forEach(card => enhanceDialogCard(card));
+        });
+    }
+
+    function startObserver() {
+        if (!document.body || window.__cosmoDialogObserverStarted) return;
+        window.__cosmoDialogObserverStarted = true;
+
+        const observer = new MutationObserver(function(mutations) {
+            for (const mutation of mutations) {
+                if (mutation.addedNodes && mutation.addedNodes.length > 0) {
+                    scanAllOpenDialogs();
+                    setTimeout(scanAllOpenDialogs, 120);
+                    break;
                 }
             }
         });
-    });
-});
-observer.observe(document.body, { childList: true, subtree: true });
-</script>""")
-ui.add_head_html("""<style>
-    /* Applica in automatico queste regole a TUTTE le card dentro i dialoghi */
-    .q-dialog .q-card {
-        resize: both !important;
-        overflow: auto !important;
-        min-width: 250px !important; /* Leggermente ridotto per gli smartphone */
-        min-height: 200px !important;
-        
-        /* ADATTAMENTO MOBILE: Impedisce alla finestra di uscire dallo schermo */
-        max-width: 95vw !important; /* 95% della larghezza dello schermo */
-        max-height: 90vh !important; /* 90% dell'altezza dello schermo */
+        observer.observe(document.body, { childList: true, subtree: true });
+        scanAllOpenDialogs();
     }
 
-    /* Ottimizzazione per dispositivi touch: maniglia di resize più visibile/cliccabile */
+    if (document.body) {
+        startObserver();
+    } else {
+        document.addEventListener('DOMContentLoaded', startObserver);
+    }
+    window.addEventListener('load', startObserver);
+})();
+</script>""")
+
+ui.add_head_html("""<style>
+    /* Dialog adattivi al contenuto (anche cambiando tab), ridimensionabili col mouse */
+    .q-dialog .q-card:not(.dialog-viewport) {
+        width: fit-content;
+        min-width: 320px !important;
+        max-width: 94vw;
+        height: auto;
+        min-height: unset !important;
+        max-height: 90vh !important;
+        resize: both;
+        overflow-y: auto !important;
+        overflow-x: auto !important;
+        border-radius: 14px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55) !important;
+    }
+    .q-dialog .q-card:not(.dialog-viewport) .q-tab-panels,
+    .q-dialog .q-card:not(.dialog-viewport) .q-panel,
+    .q-dialog .q-card:not(.dialog-viewport) .q-tab-panel {
+        height: auto !important;
+        flex: 0 1 auto !important;
+        overflow-y: visible !important;
+    }
+    .q-dialog .q-card.dialog-viewport {
+        resize: both;
+        max-width: 95vw !important;
+        max-height: 90vh !important;
+        border-radius: 14px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55) !important;
+    }
+
+    /* Barra e pulsante X arancione uniforme in alto a destra su TUTTI i dialog */
+    .auto-dialog-topclose-bar {
+        position: sticky;
+        top: 0;
+        z-index: 60;
+        display: flex;
+        justify-content: flex-end;
+        width: 100%;
+        pointer-events: none;
+        margin-bottom: 6px;
+    }
+    .auto-dialog-close-x {
+        pointer-events: auto !important;
+        font-family: 'Roboto', sans-serif !important;
+        background-color: #f97316 !important;
+        background-image: none !important;
+        color: #ffffff !important;
+        border: none !important;
+        border-radius: 8px !important;
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 !important;
+        font-size: 18px !important;
+        font-weight: 800 !important;
+        line-height: 1 !important;
+        cursor: pointer !important;
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35) !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        flex-shrink: 0 !important;
+        transition: background-color 0.15s, transform 0.1s !important;
+    }
+    .auto-dialog-close-x:hover {
+        background-color: #ea580c !important;
+        transform: scale(1.06);
+    }
+
     .q-dialog .q-card::-webkit-resizer {
-        background-color: #3b82f6; /* Colore blu per evidenziare la maniglia */
+        background-color: #3b82f6;
         border-radius: 50%;
+    }
+
+    /* Fix contrasto tendina uniform_selector in dark mode */
+    .uniform-select .q-field__control {
+        background-color: #ffffff !important;
+        border-radius: 8px !important;
+    }
+    .uniform-select .q-field__native,
+    .uniform-select .q-field__native span,
+    .uniform-select .q-field__input,
+    .uniform-select .q-select__dropdown-icon,
+    .uniform-select .q-icon {
+        color: #0f172a !important;
+        font-weight: 700 !important;
+    }
+    .uniform-select-popup {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+    }
+    .uniform-select-popup .q-item,
+    .uniform-select-popup .q-item__label {
+        color: #0f172a !important;
+        font-weight: 600 !important;
+    }
+    .uniform-select-popup .q-item:hover {
+        background-color: #e0f2fe !important;
+        color: #0369a1 !important;
+    }
+    .uniform-select-popup .q-item--active,
+    .uniform-select-popup .q-item--active .q-item__label {
+        background-color: #2563eb !important;
+        color: #ffffff !important;
     }
 </style>""")
 def title(title: str):
@@ -322,11 +614,49 @@ def plot_info_box_compact(info: dict, title: str = None, compact: bool = True):
 global_notification_area = None
 
 
+def page_banner(text: str):
+    """Leggero riquadro uniforme dietro le scritte bianche di ogni pannello."""
+    with ui.row().classes(
+        'w-fit max-w-5xl mx-auto px-7 py-2.5 mt-2 mb-1 '
+        'bg-slate-900/80 backdrop-blur-sm border border-slate-500/50 rounded-2xl shadow-lg justify-center'
+    ):
+        return ui.label(text).classes(
+            'font-bold text-2xl md:text-3xl text-white text-center leading-snug'
+        ).props('role=heading aria-level=2 tabindex=0')
+
+
+def uniform_selector(label_text: str, options, value=None, aria_label: str = "Dataset selector", width_cls: str = 'w-64'):
+    """Selettore uniforme: etichetta grande a SINISTRA e tendina chiara con testo scuro a DESTRA."""
+    with ui.row().classes(
+        'w-fit mx-auto items-center justify-center gap-4 px-5 py-2 my-1 '
+        'bg-slate-900/80 backdrop-blur-sm border border-slate-500/60 rounded-xl shadow-md flex-wrap'
+    ):
+        ui.label(label_text).classes(
+            'text-xl font-bold text-white whitespace-nowrap'
+        ).props('role=heading aria-level=3 tabindex=0')
+        sel = ui.select(
+            options=options,
+            value=value,
+        ).classes(f'{width_cls} uniform-select bg-white rounded-lg text-base font-bold').props(
+            f'outlined dense :dark="false" behavior="menu" color="primary" '
+            f'popup-content-class="uniform-select-popup" '
+            f'aria-label="{aria_label}" role=listbox tabindex=0'
+        )
+    return sel
+
+
+def plot_3d_hint(text: str = "🖱️ Left-drag to rotate  •  Scroll wheel to zoom  •  Right-drag to pan  •  Click legend items to toggle"):
+    """Riquadro istruzioni comune per tutti i grafici 3D interattivi."""
+    return ui.label(text).classes(
+        'w-full text-center text-sm md:text-base font-medium text-blue-100 '
+        'bg-slate-900/85 border border-slate-600 rounded-lg px-4 py-1.5 mb-1 shadow-sm'
+    ).props('role=note tabindex=0')
+
+
 def accessible_notify(text: str, type_: str = "info", *args, **kwargs):
-    # Gestione delle conversioni dei nomi dei colori/tipi
     t = kwargs.get('type_', kwargs.get('type', type_))
     color_arg = kwargs.get('color', None)
-    
+
     if color_arg:
         if color_arg in ['positive', 'success']: t = 'positive'
         elif color_arg in ['negative', 'error']: t = 'negative'
@@ -335,9 +665,10 @@ def accessible_notify(text: str, type_: str = "info", *args, **kwargs):
     else:
         if t == 'error': t = 'negative'
         elif t == 'success': t = 'positive'
-        
-    # Usa il sistema nativo in alto, con il bottone di chiusura e il timeout di 3.5s!
-    ui.notify(text, type=t, position='top', close_button=True, multi_line=True, timeout=5.0)
+
+    pos = kwargs.get('position', 'center')
+    timeout = kwargs.get('timeout', 7.0)
+    ui.notify(text, type=t, position=pos, close_button=True, multi_line=True, timeout=timeout, progress=True)
 def enlargeable_plot(plot_func, width_percent=100):
     """
     Crea un container cliccabile. Quando cliccato, apre il grafico in un dialog grande.
@@ -1136,8 +1467,7 @@ def main_layout(title: str):
  
     user_chat_history = []
 
-    with ui.dialog() as ai_dialog, ui.card().classes('w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden shadow-2xl'):
-        
+    with ui.dialog() as ai_dialog, ui.card().classes('dialog-viewport w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden shadow-2xl'):
       
         with ui.column().classes('w-full px-6 py-4 !bg-gradient-to-r from-indigo-900 to-purple-900 shadow-md z-10'):
             with ui.row().classes('w-full justify-between items-center'):
@@ -1181,8 +1511,7 @@ def main_layout(title: str):
         #with ui.row().classes('w-full justify-end mt-2'):
             #aria_button('Close', 'Close', on_click=ai_dialog.close).classes("!bg-orange-500 text-white font-bold")
 
-    with ui.dialog() as glossary_dialog, ui.card().classes('w-full max-w-4xl max-h-[85vh] flex flex-col p-0 overflow-hidden'):
-        
+    with ui.dialog() as glossary_dialog, ui.card().classes('dialog-viewport w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden'):
         
         with ui.column().classes('w-full p-6 bg-slate-100 border-b border-slate-300'):
             with ui.row().classes('w-full items-center justify-between'):
@@ -1251,8 +1580,7 @@ def main_layout(title: str):
       
 
                     
-    with ui.dialog() as refl_dialog, ui.card().style('width: 100%; max-width: 900px; height: 85vh; padding: 0; display: flex; flex-direction: column; background-color: white; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);'):
-        
+    with ui.dialog() as refl_dialog, ui.card().classes('dialog-viewport').style('width: 100%; max-width: 900px; height: 85vh; padding: 0; display: flex; flex-direction: column; background-color: white; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);'): 
     
         with ui.row().style('width: 100%; background-color: #0f766e; padding: 16px 24px; align-items: center; justify-content: space-between; flex-shrink: 0; z-index: 10;'):
             with ui.row().style('align-items: center; gap: 12px;'):
@@ -1301,10 +1629,11 @@ def main_layout(title: str):
                 aria_button('Close', 'Close', on_click=refl_dialog.close).style('background-color: #ef4444; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold;')
                 aria_button('ADD REFLECTION', 'Save', on_click=save_refl).style('background-color: #0d9488; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold;')
     
-    with ui.dialog() as credits_dialog, ui.card().classes('w-full max-w-md'):
-        ui.label('🏆 Credits').classes('text-2xl font-bold text-purple-700').props('role=heading aria-level=2')
-        
-        with ui.column().classes('text-lg text-white-800 leading-relaxed gap-1 w-full').props('role=document aria-live=polite'):
+    with ui.dialog() as credits_dialog, ui.card().classes('w-fit max-w-2xl p-6 bg-white text-slate-900'):
+        with ui.row().classes('w-full justify-between items-center border-b border-slate-200 pb-3 mb-3'):
+            ui.label('🏆 Credits').classes('text-2xl font-bold text-purple-700').props('role=heading aria-level=2')
+            aria_button('✕', 'Close credits', on_click=credits_dialog.close).classes("!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg")
+        with ui.column().classes('text-lg text-slate-800 leading-relaxed gap-1 w-full').props('role=document aria-live=polite'):
             ui.html('<b>Developer:</b> Eleonora Panini')
             ui.html('<b>Supervisors:</b> Prof. Enrico Bertuzzo, Prof. Guido Goldoni')
             ui.html('<b>Affiliation:</b> University of Modena and Reggio Emilia, Department of Physics')
@@ -1326,9 +1655,7 @@ def main_layout(title: str):
                 ui.link('• SIMBAD & Aladin Sky Atlas', 'https://simbad.u-strasbg.fr/', new_tab=True).classes('text-blue-600 hover:underline')
                 ui.link('• NIST Atomic Spectra Database', 'https://physics.nist.gov/PhysRefData/ASD/lines_form.html', new_tab=True).classes('text-blue-600 hover:underline')
 
-       
-        with ui.row().classes('w-full justify-end mt-4'):
-            aria_button('Close', 'Close', on_click=credits_dialog.close).classes("!bg-orange-600 text-white font-bold")
+      
     with ui.dialog() as kahoot_dialog, ui.card().classes('p-6 w-full max-w-[500px] text-center'):
         ui.label('🏆 Final Challenge: Quiz!').classes('text-2xl font-bold mb-4 text-purple-600')
         
@@ -1504,16 +1831,16 @@ def main_layout(title: str):
         #aria_button('🧪Dark Matter Module', 'Open Dark matter physics', on_click=open_activities).classes(mat_btn_style).props('align="left"')
         #aria_button(' 🧪DM Slides', 'Open Dark Matter Slides',                on_click=DM_slides       ).classes(mat_btn_style).props('align="left"')
                                 
-    with ui.dialog() as intro, ui.card().classes('p-4 w-full text-lg max-w-[1200px] overflow-x-auto').style('background-color: #0f172a !important; color: white; border: 1px solid #334155;'):
-            ui.html(r"""
-    <div style="font-family: 'Roboto', sans-serif; color: #ffffff;">
+    with ui.dialog() as intro, ui.card().classes('p-6 w-fit max-w-4xl bg-white text-slate-900 text-lg'):
+        with ui.row().classes('w-full justify-between items-center border-b border-slate-200 pb-3 mb-3'):
+            ui.label('Welcome to Cosmo-Edu-Lab!').classes('text-2xl font-extrabold text-blue-700').props('role=heading aria-level=2')
+            aria_button('✕', 'Close general instructions', on_click=intro.close).classes("!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg")
+        ui.html(r"""
+    <div style="font-family: 'Roboto', sans-serif; color: #0f172a;">
         
-        <h3 style="color: #60a5fa; font-weight: 800; margin-bottom: 12px; border-bottom: 2px solid #93c5fd; padding-bottom: 8px;">
-            Welcome to Cosmo-Edu Lab!
-        </h3>
         
         
-        <h4 style="color: #38bdf8; font-weight: bold; margin-top: 15px; margin-bottom: 8px;">
+        <h4 style="color: #0369a1; font-weight: bold; margin-top: 15px; margin-bottom: 8px;">
             🚀 How to use the App
         </h4>
         <ul style="margin: 0; padding-left: 20px; line-height: 1.6; list-style-type: disc;">
@@ -1559,7 +1886,7 @@ def main_layout(title: str):
   
   
   
-        <h4 style="color: #38bdf8; font-weight: bold; margin-top: 20px; margin-bottom: 8px;">
+        <h4 style="color: #0369a1; font-weight: bold; margin-top: 20px; margin-bottom: 8px;">
             🎨 Button Color Legend
         </h4>
         <div style="display: flex; flex-direction: column; gap: 14px; font-size: 0.95em;">
@@ -1601,16 +1928,17 @@ def main_layout(title: str):
 
         </div>
 
-        <p style="margin-top: 25px; font-style: italic; text-align: center; color: #cbd5e1;">
+        <p style="margin-top: 25px; font-style: italic; text-align: center; color: #475569;">
             Enjoy your exploration of the cosmos!
         </p>
     </div>
 """).props('role=document aria-live=polite')
-            aria_button("Close", "close the box",on_click=lambda:intro.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
-    
+            
     def show_constants_dialog():
-        with ui.dialog() as constants_dialog, ui.card().classes('p-6 w-full overflow-y-auto').props('role=dialog aria-label="Constants and Units"'):
-            ui.label("Constants and Units").classes("text-2xl font-bold mb-4")
+        with ui.dialog() as constants_dialog, ui.card().classes('p-6 w-fit max-w-4xl bg-white text-slate-900 overflow-y-auto').props('role=dialog aria-label="Constants and Units"'):
+            with ui.row().classes('w-full justify-between items-center border-b border-slate-200 pb-3 mb-4'):
+                ui.label("Constants and Units").classes("text-2xl font-bold text-slate-900")
+                aria_button("✕", "Close constants dialog", on_click=constants_dialog.close).classes("!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg")
             
             with ui.tabs().classes('w-full') as tabs:
                 t_const = ui.tab('Physical Constants')
@@ -1621,7 +1949,7 @@ def main_layout(title: str):
                 # TAB 1: PHYSICAL CONSTANTS
                 with ui.tab_panel(t_const):
                     ui.html("""
-                    <table class="w-full text-sm text-left border-collapse">
+                    <table class="w-full text-base text-left border-collapse">
                     <tr class="bg-black text-white font-bold">
                         <th class="p-2">Constant</th><th class="p-2">Symbol</th><th class="p-2">Value</th><th class="p-2">Unit</th>
                     </tr>
@@ -1639,7 +1967,7 @@ def main_layout(title: str):
                 # TAB 2: ASTRONOMICAL UNITS
                 with ui.tab_panel(t_astro):
                     ui.html("""
-                   <table class="w-full text-sm text-left border-collapse">
+                   <table class="w-full text-base text-left border-collapse">
                     <tr class="bg-black text-white font-bold">
                         <th class="p-2">Unit</th><th class="p-2">Symbol</th><th class="p-2">Conversion</th>
                     </tr>
@@ -1657,7 +1985,7 @@ def main_layout(title: str):
                 # TAB 3: COSMOLOGICAL VALUES
                 with ui.tab_panel(t_cosmo):
                     ui.html("""
-                    <table class="w-full text-sm text-left border-collapse">
+                    <table class="w-full text-base text-left border-collapse">
                     <tr class="bg-black text-white font-bold">
                         <th class="p-2">Parameter</th><th class="p-2">Value (approx)</th><th class="p-2">Unit</th>
                     </tr>
@@ -1671,18 +1999,16 @@ def main_layout(title: str):
                 </table>
                     """)
             
-            aria_button("Close", "Close constants dialog", on_click=constants_dialog.close).classes("!bg-orange-500 mt-4")
-        
+           
         constants_dialog.open()
         
     with ui.header(elevated=True).classes('!bg-orange-900/30 text-white items-center justify-between q-py-sm backdrop-blur-md'):
         def show_ecosystem_map():
                 
-            with ui.dialog() as map_dialog, ui.card().classes('w-full max-w-5xl p-6 bg-white').props('role=dialog aria-label="Ecosystem Map"'):
-                
-                with ui.row().classes('w-full justify-between items-center mb-4 border-b pb-2'):
-                    ui.label('Cosmo-Edu Lab Ecosystem Map').classes('text-2xl font-bold text-gray-800')
-                    ui.button(icon='close', on_click=map_dialog.close).props('flat round').classes('text-gray-800')
+            with ui.dialog() as map_dialog, ui.card().classes('w-fit max-w-4xl p-6 bg-white text-slate-900').props('role=dialog aria-label="Ecosystem Map"'):
+                with ui.row().classes('w-full justify-between items-center mb-4 border-b border-slate-200 pb-2'):
+                    ui.label('Cosmo-Edu-Lab Ecosystem Map').classes('text-2xl font-bold text-slate-900')
+                    aria_button('✕', 'Close map', on_click=map_dialog.close).classes('!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg')
                 
             
                 ui.mermaid('''
