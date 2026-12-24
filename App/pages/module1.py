@@ -84,7 +84,8 @@ def create_page():
         window.Quasar.Notify.setDefaults({
             timeout: 7000,
             position: 'center',
-            progress: true
+            progress: true,
+            closeBtn: '✕'
         });
     }
 """)
@@ -850,21 +851,34 @@ def create_page():
                    
                     with ui.column().classes('w-full md:w-1/3 space-y-4 text-left bg-slate-900/80 backdrop-blur-sm border border-slate-600/60 rounded-2xl p-5 shadow-lg'):
                         ui.label("Instrument Controls").classes('text-2xl font-bold text-white border-b border-gray-500 pb-2 w-full')
+                        def parse_galaxy_info(path):
+                            base = os.path.splitext(os.path.basename(path))[0]
+                            parts = base.rsplit('_', 1)
+                            raw_name = parts[0].replace('_', ' ')
+                            raw_name = re.sub(r'^(NGC|IC)(\d+)', r'\1 \2', raw_name)
+                            morph = parts[1].capitalize() if len(parts) > 1 else 'Galaxy'
+                            return raw_name, morph
+
+                        init_name, _ = parse_galaxy_info(current_sim_image['path'])
+                        target_label = ui.label(f"Current Target: {init_name}").classes('text-base font-bold text-cyan-300')
+
                         def randomize_galaxy():
                             import random
                             choices = [img for img in available_galaxy_images if img != current_sim_image['path']]
                             if not choices:
                                 choices = available_galaxy_images
                             current_sim_image['path'] = random.choice(choices)
-                            
-                       
+
+                            gal_name, _ = parse_galaxy_info(current_sim_image['path'])
+                            target_label.set_text(f"Current Target: {gal_name}")
+
+                            # Decommenta le 2 righe sotto solo se vuoi azzerare gli slider a ogni cambio target:
                             diam_slider.value = 0.5
                             time_slider.value = 10
-                            
-                            update_simulation()
-                            accessible_notify("Target galaxy changed randomly!", type_="info")
 
-                       
+                            update_simulation()
+                            accessible_notify(f"Target galaxy changed to {gal_name}!", type_="info")
+
                         aria_button("🎲 Change Target Galaxy", "Randomize target galaxy image", on_click=randomize_galaxy)\
                             .classes("!bg-purple-600 hover:!bg-purple-700 text-white font-bold py-2 px-4 rounded shadow-md mb-2")
                         with ui.column().classes('w-full gap-1'):
@@ -972,14 +986,15 @@ def create_page():
                         total_signal = int(np.sum(S_map))  
                         total_bg_noise = int(np.sum(B_map + D_map)) 
                         
+                        gal_name, gal_morph = parse_galaxy_info(current_sim_image['path'])
                         if snr < 5:
-                            status_text = "Image status: Dominated by noise. The galaxy is completely invisible."
+                            status_text = f"{gal_name} — Dominated by noise. The galaxy is completely invisible."
                         elif snr < 15:
-                            status_text = "Image status: Faint detection. A blurry central core is barely visible."
+                            status_text = f"{gal_name} — Faint detection. A blurry central core is barely visible."
                         elif snr < 30:
-                            status_text = "Image status: Good resolution. The core is bright and faint spiral arms are emerging."
+                            status_text = f"{gal_name} — Good resolution. Main structure is emerging."
                         else:
-                            status_text = "Image status: Excellent visibility! The spiral structure and arms are perfectly clear."
+                            status_text = f"{gal_name} ({gal_morph}) — Excellent visibility! Fine details are clearly resolved."
                             
                         visibility_status.set_text(status_text)
                         
@@ -1382,7 +1397,7 @@ def create_page():
                                     f'  const stopBtn = document.getElementById(\'stop_scales_btn\'); if(stopBtn) stopBtn.click(); '
                                     f'  const rank = window.gameScore >= 22 ? \'🥇 Cosmic Master\' : (window.gameScore >= 18 ? \'🥈 Astrophysicist\' : \'🥉 Space Explorer\'); '
                                     f'  if(window.Quasar && window.Quasar.Notify) {{ '
-                                    f'    window.Quasar.Notify.create({{ message: \'End Game! All scales completed 🌌 — Rank: \' + rank + \' (Score: \' + window.gameScore + \')\', color: \'positive\', position: \'center\', timeout: 0, actions: [{{icon: \'close\', color: \'white\'}}] }}); '
+                                    f'    window.Quasar.Notify.create({{ message: \'End Game! All scales completed 🌌 — Rank: \' + rank + \' (Score: \' + window.gameScore + \')\', color: \'positive\', position: \'center\', timeout: 0 }}); '
                                     f'  }} '
                                     f'}} '
 
@@ -2865,7 +2880,7 @@ def create_page():
                                             f'  const spBtn = document.getElementById(\'stop_particles_btn\'); if(spBtn) spBtn.click(); '
                                             f'  const pRank = window.particleScore >= 23 ? \'🥇 Quantum Master\' : (window.particleScore >= 18 ? \'🥈 Particle Physicist\' : \'🥉 Lab Explorer\'); '
                                             f'  if(window.Quasar && window.Quasar.Notify) {{ '
-                                            f'    window.Quasar.Notify.create({{ message: \'End Game! Quantum Mastery ⚛️ — Rank: \' + pRank + \' (Score: \' + window.particleScore + \')\', color: \'positive\', position: \'center\', timeout: 0, actions: [{{icon: \'close\', color: \'white\'}}] }}); '
+                                            f'    window.Quasar.Notify.create({{ message: \'End Game! Quantum Mastery ⚛️ — Rank: \' + pRank + \' (Score: \' + window.particleScore + \')\', color: \'positive\', position: \'center\', timeout: 0 }}); '
                                             f'  }} '
                                             f'}} '
                                             f'if(sourceBall) {{ sourceBall.style.visibility = \'hidden\'; sourceBall.style.pointerEvents = \'none\'; }}"'
@@ -3213,7 +3228,7 @@ def create_page():
                         next_btn.set_visibility(False)
                         restart_btn.set_visibility(True)
                         q_timer.deactivate()
-                        ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7.0, progress=True, icon='emoji_events')
+                        ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='emoji_events')
                 def restart_quiz():
                     q_state['questions'] = init_quiz()
                     q_state['idx'] = 0
@@ -3234,13 +3249,13 @@ def create_page():
                         q_state['score'] += 1
                         q_state['correct'] = True
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Correct! Great job.', color='positive', position='center', timeout=7.0, progress=True, icon='check_circle')
+                        ui.notify('Correct! Great job.', color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='check_circle')
                         explore_btn.set_visibility(True)
                         next_btn.set_visibility(True)
                     else:
                         q_state['score'] -= 0.25
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Wrong era! Try again.', color='negative', position='center', timeout=7.0, progress=True, icon='cancel')
+                        ui.notify('Wrong era! Try again.', color='negative', position='center', timeout=7000, close_button='✕', progress=True, icon='cancel')
                 
                 def tick():
                     q_state['time'] += 1
@@ -3532,7 +3547,7 @@ def create_page():
                         next_btn.set_visibility(False)
                         restart_btn.set_visibility(True)
                         q_timer.deactivate()
-                        ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7.0, progress=True, icon='emoji_events')
+                        ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='emoji_events')
 
                 def restart_quiz():
                     q_state['questions'] = init_quiz()
@@ -3554,13 +3569,13 @@ def create_page():
                         q_state['score'] += 1
                         q_state['correct'] = True
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Correct! Great job.', color='positive', position='center', timeout=7.0, progress=True, icon='check_circle')
+                        ui.notify('Correct! Great job.', color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='check_circle')
                         explore_btn.set_visibility(True)
                         next_btn.set_visibility(True)
                     else:
                         q_state['score'] -= 0.25
                         score_lbl.set_text(f"Score: {q_state['score']}")
-                        ui.notify('Wrong phase! Try again.', color='negative', position='center', timeout=7.0, progress=True, icon='cancel')
+                        ui.notify('Wrong phase! Try again.', color='negative', position='center', timeout=7000, close_button='✕', progress=True, icon='cancel')
                 
                 def tick():
                     q_state['time'] += 1
@@ -5665,7 +5680,7 @@ namelength=-1,
                             card1 = next(c for c in mem_state['cards'] if c['id'] == id1)
                             card2 = next(c for c in mem_state['cards'] if c['id'] == id2)
                             is_pair = (card1['type'] == card2['type'])
-                            await asyncio.sleep(0.45 if is_pair else 1.4)
+                            await asyncio.sleep(0.6 if is_pair else 2.0)
 
                             with current_client:
                                 if len(mem_state['flipped']) != 2:
@@ -5674,14 +5689,14 @@ namelength=-1,
                                 if card1['type'] == card2['type']:
                                     mem_state['matched'].update([id1, id2])
                                     mem_state['score'] += 1
-                                    ui.notify(f"Correct! Both are {card1['type']}.", color='positive', position='center', timeout=7.0, progress=True, icon='check_circle')
+                                    ui.notify(f"Correct! Both are {card1['type']}.", color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='check_circle')
                                 else:
                                     mem_state['failed_attempts'] += 1
                                     if mem_state['failed_attempts'] > 2:
                                         mem_state['score'] -= 0.25
                                     
                                     types = sorted([card1['type'], card2['type']])
-                                    ui.notify(f"Wrong pair! You picked: {types[0]} and {types[1]}.", color='negative', position='center', timeout=7.0, progress=True, icon='cancel')
+                                    ui.notify(f"Wrong pair! You picked: {types[0]} and {types[1]}.", color='negative', position='center', timeout=7000, close_button='✕', progress=True, icon='cancel')
                                 
                                 lbl_score.set_text(f"Score: {mem_state['score']}")
                                 lbl_pairs.set_text(f"Pairs: {len(mem_state['matched']) // 2} / {len(mem_state['cards']) // 2}")
@@ -5691,7 +5706,7 @@ namelength=-1,
 
                                 if len(mem_state['matched']) == len(mem_state['cards']) and len(mem_state['cards']) > 0:
                                     mem_state['running'] = False
-                                    ui.notify("End Game! 🌌", color='positive', position='center', timeout=0)
+                                    ui.notify("End Game! 🌌", color='positive', position='center', timeout=0, close_button='✕')
 
                                 render_memory_board.refresh()
 

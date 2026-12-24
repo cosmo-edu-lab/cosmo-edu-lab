@@ -79,18 +79,53 @@ ui.add_head_html('''
         .q-notification {
             font-size: 1.15rem !important;
             font-weight: 600 !important;
-            padding: 14px 22px !important;
+            padding: 0 !important;
             border-radius: 14px !important;
             box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6) !important;
             max-width: min(760px, 92vw) !important;
             line-height: 1.4 !important;
+            overflow: hidden !important;
+        }
+        .q-notification__wrapper {
+            position: relative !important;
+            padding: 16px 48px 16px 22px !important;
+            width: 100% !important;
+        }
+        .q-notification__content {
+            padding: 0 !important;
         }
         .q-notification__message {
             font-size: 1.15rem !important;
+            padding: 0 !important;
+        }
+        .q-notification__actions {
+            position: absolute !important;
+            top: 8px !important;
+            right: 8px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            z-index: 10 !important;
         }
         .q-notification__actions .q-btn {
-            font-size: 1rem !important;
-            font-weight: 700 !important;
+            width: 28px !important;
+            min-width: 28px !important;
+            height: 28px !important;
+            min-height: 28px !important;
+            padding: 0 !important;
+            border-radius: 50% !important;
+            font-size: 0.95rem !important;
+            font-weight: 800 !important;
+            line-height: 1 !important;
+            color: #ffffff !important;
+            background: rgba(0, 0, 0, 0.25) !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            transition: background-color 0.15s, transform 0.1s !important;
+        }
+        .q-notification__actions .q-btn:hover {
+            background: rgba(0, 0, 0, 0.48) !important;
+            transform: scale(1.08);
         }
     </style>
 ''')
@@ -625,15 +660,18 @@ def page_banner(text: str):
         ).props('role=heading aria-level=2 tabindex=0')
 
 
-def uniform_selector(label_text: str, options, value=None, aria_label: str = "Dataset selector", width_cls: str = 'w-64'):
-    """Selettore uniforme: etichetta grande a SINISTRA e tendina chiara con testo scuro a DESTRA."""
-    with ui.row().classes(
+def uniform_selector(label_text: str, options, value=None, aria_label: str = "Dataset selector", width_cls: str = 'w-64', inline: bool = False):
+    """Selettore uniforme: etichetta a sinistra e tendina chiara a destra (centrato o inline accanto ai bottoni)."""
+    row_cls = (
+        'w-fit items-center gap-3 px-4 py-1 bg-slate-900/80 backdrop-blur-sm '
+        'border border-slate-500/60 rounded-xl shadow-md flex-nowrap'
+        if inline else
         'w-fit mx-auto items-center justify-center gap-4 px-5 py-2 my-1 '
         'bg-slate-900/80 backdrop-blur-sm border border-slate-500/60 rounded-xl shadow-md flex-wrap'
-    ):
-        ui.label(label_text).classes(
-            'text-xl font-bold text-white whitespace-nowrap'
-        ).props('role=heading aria-level=3 tabindex=0')
+    )
+    lbl_cls = 'text-base md:text-lg font-bold text-white whitespace-nowrap' if inline else 'text-xl font-bold text-white whitespace-nowrap'
+    with ui.row().classes(row_cls):
+        ui.label(label_text).classes(lbl_cls).props('role=heading aria-level=3 tabindex=0')
         sel = ui.select(
             options=options,
             value=value,
@@ -643,7 +681,6 @@ def uniform_selector(label_text: str, options, value=None, aria_label: str = "Da
             f'aria-label="{aria_label}" role=listbox tabindex=0'
         )
     return sel
-
 
 def plot_3d_hint(text: str = "🖱️ Left-drag to rotate  •  Scroll wheel to zoom  •  Right-drag to pan  •  Click legend items to toggle"):
     """Riquadro istruzioni comune per tutti i grafici 3D interattivi."""
@@ -667,8 +704,21 @@ def accessible_notify(text: str, type_: str = "info", *args, **kwargs):
         elif t == 'success': t = 'positive'
 
     pos = kwargs.get('position', 'center')
-    timeout = kwargs.get('timeout', 7.0)
-    ui.notify(text, type=t, position=pos, close_button=True, multi_line=True, timeout=timeout, progress=True)
+    timeout = kwargs.get('timeout', 7000)
+    if isinstance(timeout, (int, float)) and 0 < timeout < 100:
+        timeout = int(timeout * 1000)
+
+    notify_kwargs = dict(
+        type=t,
+        position=pos,
+        close_button='✕',
+        multi_line=True,
+        timeout=timeout,
+        progress=True,
+    )
+    if kwargs.get('icon'):
+        notify_kwargs['icon'] = kwargs['icon']
+    ui.notify(text, **notify_kwargs)
 def enlargeable_plot(plot_func, width_percent=100):
     """
     Crea un container cliccabile. Quando cliccato, apre il grafico in un dialog grande.
@@ -1635,7 +1685,7 @@ def main_layout(title: str):
             aria_button('✕', 'Close credits', on_click=credits_dialog.close).classes("!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg")
         with ui.column().classes('text-lg text-slate-800 leading-relaxed gap-1 w-full').props('role=document aria-live=polite'):
             ui.html('<b>Developer:</b> Eleonora Panini')
-            ui.html('<b>Supervisors:</b> Prof. Enrico Bertuzzo, Prof. Guido Goldoni')
+            ui.html('<b>Team:</b> Prof. Enrico Bertuzzo, Prof. Guido Goldoni, Dott. Giovanni Sghedoni')
             ui.html('<b>Affiliation:</b> University of Modena and Reggio Emilia, Department of Physics')
             ui.html('<b>Front-End:</b> NiceGUI')
             ui.html('<b>Programming Language:</b> Python')
@@ -1682,26 +1732,14 @@ def main_layout(title: str):
 
     drawer = ui.left_drawer(value=False).props('width=450 overlay behavior="mobile"') 
     with drawer:
-      
-        ui.label('🔭 School Alignment').classes('w-full text-left px-6 mt-4 text-xl font-bold text-gray-300 uppercase tracking-widest')
-        
-     
-        btn_style = 'w-[85%] ml-6 px-6 text-lg font-bold mb-3 !bg-slate-700/80 hover:!bg-slate-600 border-l-4 border-cyan-400 text-white rounded-r-lg'
-        
-        aria_button('🧭 Physics Link', "Physics", on_click=safe_click(lambda: aria_navigate('/physics-links', 'Physics'))).classes(btn_style).props('align="left"')
-        aria_button('🧪 Curriculum', "Curriculum", on_click=safe_click(lambda: aria_navigate('/physics-program', 'Curriculum'))).classes(btn_style).props('align="left"')
+        ui.label('🛠️ Tools').classes('w-full text-left px-6 mt-4 text-xl font-bold text-gray-300 uppercase tracking-widest')
 
-        ui.separator().classes('my-4 bg-gray-600')
-    
-        ui.label('🛠️ Tools').classes('w-full text-left px-6 text-xl font-bold text-gray-300 uppercase tracking-widest')
-
-       
         tool_btn_style = 'w-[85%] ml-6 px-6 text-lg font-bold mb-3 !bg-green-600 hover:!bg-green-500 border-l-4 border-green-300 text-white rounded-r-lg'
 
         aria_button('🤖 AI Tutor', "AI", on_click=ai_dialog.open).classes(tool_btn_style).props('align="left"')
         aria_button('✍️ Reflections', "Reflections", on_click=refl_dialog.open).classes(tool_btn_style).props('align="left"')
         aria_button('📖 Glossary', "Open Physics Glossary", on_click=glossary_dialog.open).classes(tool_btn_style).props('align="left"')
-       
+
         def toggle_magnifier():
             if mag_btn.text == 'Magnifier':
                 mag_btn.text = 'Pointer'          
@@ -1712,7 +1750,7 @@ def main_layout(title: str):
                 mag_btn.text = 'Magnifier'     
                 mag_btn.props('icon=zoom_in align="left"')    
                 ui.run_javascript("document.body.classList.remove('magnifier-active')")
-                accessible_notify("Pointer Mode Active",type_="warning")
+                accessible_notify("Pointer Mode Active", type_="warning")
 
         mag_btn = aria_button(
             text='Magnifier', 
@@ -1720,12 +1758,13 @@ def main_layout(title: str):
             on_click=toggle_magnifier,
             icon='zoom_in' 
         ).classes(tool_btn_style).props('align="left"')
-       
+
         aria_button('🎮 Kahoot Quiz', "Open Kahoot Instructions and Link", on_click=kahoot_dialog.open).classes(tool_btn_style).props('align="left"')
-        
+
         ui.separator().classes('my-4 bg-gray-600')
-        
+
         ui.label('📝 Teacher Materials').classes('w-full text-left px-6 text-xl font-bold text-gray-300 uppercase tracking-widest')
+      
         def show_bibliography_dialog():
             with ui.dialog() as bib_dialog, ui.card().classes('w-full max-w-4xl p-6 bg-white').props('role=dialog aria-label="Open Educational Resources Bibliography"'):
                 
@@ -1822,10 +1861,12 @@ def main_layout(title: str):
         
         mat_btn_style = 'w-[85%] ml-6 px-6 text-lg font-bold mb-3 !bg-blue-600 hover:!bg-blue-500 border-l-4 border-blue-300 text-white rounded-r-lg'
         aria_button(
-    "📚Bibliography ", 
-    "View Open Educational Resources on Cosmology and Dark Matter", 
-    on_click=show_bibliography_dialog
-).classes(mat_btn_style).props('align="left"')
+            "📚 Bibliography", 
+            "View Open Educational Resources on Cosmology and Dark Matter", 
+            on_click=show_bibliography_dialog
+        ).classes(mat_btn_style).props('align="left"')
+        aria_button('🧭 Physics Link', "Physics", on_click=safe_click(lambda: aria_navigate('/physics-links', 'Physics'))).classes(mat_btn_style).props('align="left"')
+        aria_button('🧪 Curriculum', "Curriculum", on_click=safe_click(lambda: aria_navigate('/physics-program', 'Curriculum'))).classes(mat_btn_style).props('align="left"')
         #aria_button('📄Cosmology Intro', 'Open Introductory material: Cosmology', on_click=open_slides_cosmo).classes(mat_btn_style).props('align="left"')
         #aria_button('📄Astronomy Intro', 'Open Introductory material: Astronomy', on_click=open_astronomy).classes(mat_btn_style).props('align="left"')
         #aria_button('🧪Dark Matter Module', 'Open Dark matter physics', on_click=open_activities).classes(mat_btn_style).props('align="left"')
@@ -1852,12 +1893,7 @@ def main_layout(title: str):
        
               </ul>
                </li>
-            <li><b>School Alignment</b> 
-             <ul style="list-style-type: circle; margin-left: 15px; margin-top: 4px;">
-            <li><b>Physics Links</b>: See how each module maps to key physics concepts.</li>
-            <li><b>Curriculum</b>: Connect cosmology topics with your standard physics curriculum.</li>
-                </ul>
-                 </li>
+            
             <li><b>Tools</b>
                 <ul style="list-style-type: circle; margin-left: 15px; margin-top: 4px;">
                     <li>🔍 <b>Magnifier:</b> Hover over plots to zoom in on details.</li>
@@ -1867,13 +1903,13 @@ def main_layout(title: str):
                 </ul>
        
           </li>
-            <li><b>Supporting Materials:</b> 
-             <ul style="list-style-type: circle; margin-left: 15px; margin-top: 4px;">
-            <li>📄 <b>Cosmology Intro:</b> Learn about the universe and its evolution.</li>
-            <li>📄 <b>Astronomy Intro:</b> Explore the basics of stars, galaxies, and more.</li>
-            <li>🧪 <b>Lab Activities:</b> Engage with hands-on exercises to deepen your understanding.</li>
-        </ul>
-         </li>
+          <li><b>Teacher Materials</b> 
+                       <ul style="list-style-type: circle; margin-left: 15px; margin-top: 4px;">
+                      <li><b>Physics Links</b>: See how each module maps to key physics concepts.</li>
+                      <li><b>Curriculum</b>: Connect cosmology topics with your standard physics curriculum.</li>
+                          </ul>
+                           </li>
+           
   <li><b>Modules:</b> 
   <li>Contain data analysis tools with predefined parameters which you can change with appropriate sliders.</li>
    <ul style="list-style-type: circle; margin-left: 15px; margin-top: 4px;">

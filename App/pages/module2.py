@@ -490,7 +490,8 @@ def create_page():
         window.Quasar.Notify.setDefaults({
             timeout: 7000,
             position: 'center',
-            progress: true
+            progress: true,
+            closeBtn: '✕'
         });
     }
 """)
@@ -786,6 +787,48 @@ mjx-container[display="true"] > svg {
         0 8px 16px -4px rgba(0, 0, 0, 0.40),
         0 0 24px rgba(59, 130, 246, 0.35),
         inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+.info-metrics-box {
+    background: #e0f2fe;
+    border-left: 5px solid #0284c7;
+    padding: 10px 12px;
+    border-radius: 8px;
+    margin: 6px 0 0 0;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    width: 100%;
+}
+.info-metrics-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+    color: #0f172a;
+    line-height: 1.35;
+    text-align: left;
+}
+.info-metrics-table td {
+    padding: 5px 2px;
+    border-bottom: 1px solid rgba(2, 132, 199, 0.16);
+    white-space: nowrap;
+}
+.info-metrics-table tr:last-child td {
+    border-bottom: none;
+}
+.info-metrics-table td.metric-label {
+    font-weight: 700;
+    color: #0c4a6e;
+    padding-right: 10px;
+}
+.info-metrics-table td.metric-value {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    color: #0f172a;
+}
+.info-metrics-table td.metric-highlight {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: #0369a1;
 }
 .dm-slider-gradient .q-slider__track {
     height: 8px !important;
@@ -1716,7 +1759,7 @@ mjx-container[display="true"] > svg {
                                              #   ).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-3 px-6 rounded shadow")
 
                         comp_kepler_dialog.open()
-                    with ui.row().classes('w-full gap-4 justify-center mt-1'):
+                    with ui.row().classes('w-full items-center justify-center gap-4 mt-1 flex-wrap'):
                         aria_button("Instructions", "Instruction for Kepler panel", on_click=safe_click(lambda: [info_kepler.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
                             "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
                         )
@@ -1728,14 +1771,14 @@ mjx-container[display="true"] > svg {
                         aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_kep.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
                             "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
                         )
-
-                    selector = uniform_selector(
-                        "Select a Planet:",
-                        options=planets,
-                        value="Earth" if "Earth" in planets else planets[0],
-                        aria_label="Planet selector",
-                        width_cls='w-56'
-                    )
+                        selector = uniform_selector(
+                            "Select a Planet:",
+                            options=planets,
+                            value="Earth" if "Earth" in planets else planets[0],
+                            aria_label="Planet selector",
+                            width_cls='w-48',
+                            inline=True
+                        )
 
                     with ui.row().classes('w-full items-start justify-center gap-8 mt-2'):
                         with ui.column().classes('flex-1 min-w-[350px] max-w-[800px] items-center gap-2'):
@@ -2611,7 +2654,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     default_galaxy = "NGC3198.txt" if "NGC3198.txt" in galaxy_files else (galaxy_files[0] if galaxy_files else None)
                     galaxy_options = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
 
-                    with ui.row().classes('w-full items-center justify-center gap-4 mt-1'):
+                    with ui.row().classes('w-full items-center justify-center gap-4 mt-1 mb-1 flex-wrap'):
                         aria_button("Instructions", "Instruction for galaxy panel", on_click=safe_click(lambda: [info_galaxy.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
                             "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
                         )
@@ -2623,14 +2666,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_rot.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
                             "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
                         )
-
-                    galaxy_select = uniform_selector(
-                        "Select a Galaxy:",
-                        options=galaxy_options,
-                        value=default_galaxy,
-                        aria_label="Galaxy dataset selector",
-                        width_cls='w-64'
-                    )
+                        galaxy_select = uniform_selector(
+                            "Select a Galaxy:",
+                            options=galaxy_options,
+                            value=default_galaxy,
+                            aria_label="Galaxy dataset selector",
+                            width_cls='w-56',
+                            inline=True
+                        )
                         
                         
 
@@ -3406,15 +3449,18 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                            
                             galaxy_info_content.clear()
                             with galaxy_info_content:
-                                html_info_box(f"""
-                                    <ul class="list-none pl-1 space-y-2.5 text-base md:text-lg text-slate-900 leading-snug">
-                                        <li><b>M<sub>tot</sub>:</b> {format_sci(val_m_tot)} M<sub>☉</sub></li>
-                                        <li><b>M<sub>DM</sub>:</b> {format_sci(M_dm_tot)} M<sub>☉</sub> <span style="color: #0369a1; font-weight: bold;">({dm_ratio_gal*100:.1f}%)</span></li>
-                                        <li><b>M<sub>bar</sub>:</b> {format_sci(val_m_bar)} M<sub>☉</sub></li>
-                                        <li><b>v<sub>obs,mean</sub>:</b> {np.nanmean(v_obs_ngc):.1f} km/s</li>
-                                        <li><b>v<sub>sim,mean</sub>:</b> {np.nanmean(v_total_curve):.1f} km/s</li>
-                                    </ul>
-                                """)
+                                ui.html(f"""
+                                    <div class="info-metrics-box" role="region" aria-label="Galaxy metrics" tabindex="0">
+                                        <table class="info-metrics-table">
+                                            <tr><td class="metric-label">M<sub>tot</sub></td><td class="metric-value">{format_sci(val_m_tot)} M<sub>☉</sub></td></tr>
+                                            <tr><td class="metric-label">M<sub>DM</sub></td><td class="metric-value">{format_sci(M_dm_tot)} M<sub>☉</sub></td></tr>
+                                            <tr><td class="metric-label">M<sub>DM</sub> / M<sub>tot</sub></td><td class="metric-highlight">{dm_ratio_gal*100:.1f}%</td></tr>
+                                            <tr><td class="metric-label">M<sub>bar</sub></td><td class="metric-value">{format_sci(val_m_bar)} M<sub>☉</sub></td></tr>
+                                            <tr><td class="metric-label">v<sub>obs,mean</sub></td><td class="metric-value">{np.nanmean(v_obs_ngc):.1f} km/s</td></tr>
+                                            <tr><td class="metric-label">v<sub>sim,mean</sub></td><td class="metric-value">{np.nanmean(v_total_curve):.1f} km/s</td></tr>
+                                        </table>
+                                    </div>
+                                """).classes('w-full')
                             exts = ['.jpg', '.jpeg', '.png', '.webp']
                             base_name = os.path.splitext(selected_file)[0]
                             found_img = None
@@ -3985,7 +4031,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     galaxy_files = [f for f in os.listdir(GALAXY_DATA_PATH) if f.endswith(('.txt', '.dat', '.csv'))]
                     galaxy_file_map = get_data_and_images(GALAXY_DATA_PATH, GALAXY_IMG_PATH)
 
-                    with ui.row().classes('w-full gap-4 justify-center mt-1'):
+                    with ui.row().classes('w-full items-center justify-center gap-4 mt-1 flex-wrap'):
                         aria_button("Instructions", "Read instructions", on_click=safe_click(lambda: [info_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
                             "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
                         )
@@ -3997,18 +4043,18 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_mass.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
                             "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
                         )
-
+                        if galaxy_file_map:
+                            galaxy_options_dm = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
+                            galaxy_select = uniform_selector(
+                                "Select a Galaxy:",
+                                options=galaxy_options_dm,
+                                value=sorted(galaxy_files)[0] if galaxy_files else None,
+                                aria_label="Galaxy dataset selector",
+                                width_cls='w-56',
+                                inline=True
+                            )
                     if not galaxy_file_map:
                         ui.label("No galaxy data files found in 'App/galaxy_data/' directory.").classes('text-red-500')
-                    else:
-                        galaxy_options_dm = {f: clean_dataset_name(f) for f in sorted(galaxy_files)}
-                        galaxy_select = uniform_selector(
-                            "Select a Galaxy:",
-                            options=galaxy_options_dm,
-                            value=sorted(galaxy_files)[0] if galaxy_files else None,
-                            aria_label="Galaxy dataset selector",
-                            width_cls='w-64'
-                        )
                 
 
                     
@@ -5283,7 +5329,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         dataset_options = {f: clean_dataset_name(f) for f in dataset_files}
                         cluster_file_map = get_data_and_images(CLUSTER_DATA_PATH, CLUSTER_IMG_PATH)
 
-                        with ui.row().classes('w-full justify-center gap-4 mt-1'):
+                        with ui.row().classes('w-full items-center justify-center gap-4 mt-1 flex-wrap'):
                             aria_button("Instructions", "Read the instructions", on_click=safe_click(lambda: [instruction_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
                                 "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
                             )
@@ -5295,14 +5341,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_clust.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
                                 "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
                             )
-
-                        dataset_selector = uniform_selector(
-                            "Select a Cluster:",
-                            options=dataset_options,
-                            value=DEFAULT_CLUSTER,
-                            aria_label="Cluster dataset selector",
-                            width_cls='w-64'
-                        )
+                            dataset_selector = uniform_selector(
+                                "Select a Cluster:",
+                                options=dataset_options,
+                                value=DEFAULT_CLUSTER,
+                                aria_label="Cluster dataset selector",
+                                width_cls='w-56',
+                                inline=True
+                            )
                         select = dataset_selector.value
                         
                         
@@ -6194,15 +6240,18 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                             cluster_info_content.clear()
                             with cluster_info_content:
-                                html_info_box(f"""
-                                    <ul class="list-none pl-1 space-y-2.5 text-base md:text-lg text-slate-900 leading-snug">
-                                        <li><b>M<sub>tot</sub>:</b> {format_sci(displayed_M_tot)} M<sub>☉</sub></li>
-                                        <li><b>M<sub>DM</sub>:</b> {format_sci(displayed_M_DM)} M<sub>☉</sub> <span style="color: #0369a1; font-weight: bold;">({dm_ratio_display*100:.1f}%)</span></li>
-                                        <li><b>M<sub>bar</sub>:</b> {format_sci(M_bar_tot_fixed)} M<sub>☉</sub></li>
-                                        <li><b>σ<sub>obs</sub>:</b> {sigma_obs:.1f} km/s</li>
-                                        <li><b>σ<sub>sim</sub>:</b> {sigma_sim:.1f} km/s</li>
-                                    </ul>
-                                """)
+                                ui.html(f"""
+                                    <div class="info-metrics-box" role="region" aria-label="Cluster metrics" tabindex="0">
+                                        <table class="info-metrics-table">
+                                            <tr><td class="metric-label">M<sub>tot</sub></td><td class="metric-value">{format_sci(displayed_M_tot)} M<sub>☉</sub></td></tr>
+                                            <tr><td class="metric-label">M<sub>DM</sub></td><td class="metric-value">{format_sci(displayed_M_DM)} M<sub>☉</sub></td></tr>
+                                            <tr><td class="metric-label">M<sub>DM</sub> / M<sub>tot</sub></td><td class="metric-highlight">{dm_ratio_display*100:.1f}%</td></tr>
+                                            <tr><td class="metric-label">M<sub>bar</sub></td><td class="metric-value">{format_sci(M_bar_tot_fixed)} M<sub>☉</sub></td></tr>
+                                            <tr><td class="metric-label">σ<sub>obs</sub></td><td class="metric-value">{sigma_obs:.1f} km/s</td></tr>
+                                            <tr><td class="metric-label">σ<sub>sim</sub></td><td class="metric-value">{sigma_sim:.1f} km/s</td></tr>
+                                        </table>
+                                    </div>
+                                """).classes('w-full')
 
                             img_name = (
                                 "coma_img.jpg"
@@ -6816,7 +6865,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         if os.path.exists(coma_img_path):
                             cluster_file_map["Abell1656(Coma).csv"] = coma_img_path
 
-                        with ui.row().classes('w-full justify-center gap-4 mt-1'):
+                        with ui.row().classes('w-full items-center justify-center gap-4 mt-1 flex-wrap'):
                             aria_button("Instructions", "Read instruction for cluster activities", on_click=safe_click(lambda: [inst_dialog.open(), ui.run_javascript("MathJax.typesetPromise()")])).classes(
                                 "!bg-blue-500 hover:!bg-blue-700 text-white font-bold py-2 px-4 rounded"
                             )
@@ -6828,18 +6877,19 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             aria_button("Curiosity", "Open curiosity", on_click=lambda: [cur_el_gordo.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes(
                                 "!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded"
                             )
+                            if cluster_files:
+                                cluster_options_dm = {f: clean_dataset_name(f) for f in cluster_files}
+                                cluster_select = uniform_selector(
+                                    "Select a Cluster:",
+                                    options=cluster_options_dm,
+                                    value=cluster_files[0],
+                                    aria_label="Cluster dataset selector",
+                                    width_cls='w-56',
+                                    inline=True
+                                )
 
                         if not cluster_files:
                             ui.label("No cluster data files found.").classes('text-red-500')
-                        else:
-                            cluster_options_dm = {f: clean_dataset_name(f) for f in cluster_files}
-                            cluster_select = uniform_selector(
-                                "Select a Cluster:",
-                                options=cluster_options_dm,
-                                value=cluster_files[0],
-                                aria_label="Cluster dataset selector",
-                                width_cls='w-64'
-                            )
                         
                         ui.add_head_html('''
     <style>
