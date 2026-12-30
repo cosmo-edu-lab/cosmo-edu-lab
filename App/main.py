@@ -122,7 +122,41 @@ def get_free_port(preferred=7860):
         except OSError:
             s.bind(('127.0.0.1', 0))
             return s.getsockname()[1]
+import re
 
+if os.getenv("SPACE_ID"):
+    _orig_build_stack = app.build_middleware_stack
+
+    def _hf_build_middleware_stack():
+        inner_app = _orig_build_stack()
+
+        async def _hf_cookie_asgi(scope, receive, send):
+            if scope["type"] != "http":
+                await inner_app(scope, receive, send)
+                return
+
+            async def _send_wrapper(message):
+                if message["type"] == "http.response.start":
+                    new_headers = []
+                    for k, v in message.get("headers", []):
+                        if k.lower() == b"set-cookie":
+                            val = v.decode("latin-1")
+                            val = re.sub(r";\s*samesite=[^;]*", "", val, flags=re.IGNORECASE)
+                            val += "; SameSite=None"
+                            if not re.search(r";\s*secure\b", val, flags=re.IGNORECASE):
+                                val += "; Secure"
+                            if not re.search(r";\s*partitioned\b", val, flags=re.IGNORECASE):
+                                val += "; Partitioned"
+                            v = val.encode("latin-1")
+                        new_headers.append((k, v))
+                    message["headers"] = new_headers
+                await send(message)
+
+            await inner_app(scope, receive, _send_wrapper)
+
+        return _hf_cookie_asgi
+
+    app.build_middleware_stack = _hf_build_middleware_stack
 if __name__ in {"__main__", "__mp_main__"}:
     multiprocessing.freeze_support()
     is_frozen = getattr(sys, 'frozen', False)
@@ -138,49 +172,3 @@ if __name__ in {"__main__", "__mp_main__"}:
         reload=not is_frozen,
         show=True
     )
-'''
-SPACE_ID = "CosmoEduLab/Cosmo-Edu" 
-TIMEOUT_SECONDS = 15  
-
-shutdown_timer = None
-
-def pause_space():
-
-    print("⏳ Nessun utente connesso. Metto in pausa lo Space...", flush=True)
-    try:
-       
-        token = os.environ.get('HF_API_TOKEN')
-        if not token:
-            print("⚠️ ERRORE: Variabile HF_API_TOKEN non trovata nei Secrets!")
-            return
-            
-        api = HfApi(token=token)
-        api.pause_space(repo_id=SPACE_ID)
-    except Exception as e:
-        print(f"❌ Errore durante la pausa dello Space: {e}", flush=True)
-
-def handle_connect():
-  
-    global shutdown_timer
-    if shutdown_timer:
-        shutdown_timer.cancel()
-        shutdown_timer = None
-        print("✅ Utente connesso. Spegnimento annullato.", flush=True)
-
-def handle_disconnect():
-  
-    global shutdown_timer
-  
-    active_users = [c for c in client.Client.instances.values() if c.has_socket_connection]
-
- 
-    if len(active_users) == 0: 
-        if shutdown_timer:
-            return
-        print(f"⚠️ Ultimo utente disconnesso. Spegnimento in {TIMEOUT_SECONDS} secondi...", flush=True)
-        shutdown_timer = ui.timer(TIMEOUT_SECONDS, pause_space, once=True)
-
-
-app.on_connect(handle_connect)
-app.on_disconnect(handle_disconnect)
-'''
