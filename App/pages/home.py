@@ -76,7 +76,7 @@ def create_routes():
                         align-items: center; 
                         z-index: 10; 
                     }
-                    .modulo-container:hover { 
+                    .modulo-container:hover, .modulo-container:focus-within { 
                         z-index: 50; 
                     }
                     .menu-tendina {
@@ -89,7 +89,8 @@ def create_routes():
                         top: 98%; /* Appare appena sotto il cerchio */
                         width: 18rem; 
                     }
-                    .modulo-container:hover .menu-tendina {
+                    .modulo-container:hover .menu-tendina,
+                    .modulo-container:focus-within .menu-tendina {
                         opacity: 1;
                         visibility: visible;
                         transform: translateY(0) scale(1);
@@ -160,7 +161,7 @@ def create_routes():
                 )
                 
                 for i, title in enumerate(module_titles, 1):
-                    is_locked = (i in [3, 4]) and MODULES_LOCKED
+                    is_locked = (i in [3, 4]) and are_advanced_modules_locked()
                     
                     current_style = star_style
                     if is_locked:
@@ -221,7 +222,7 @@ def create_routes():
                                         'w-full !bg-blue-800/30 hover:!bg-blue-600/60 text-blue-100 '
                                         'font-semibold border border-blue-500/20 rounded-lg '
                                         'transition-all duration-200 text-sm px-4 py-2 flex justify-start text-left'
-                                    ).props('flat no-caps')
+                                    ).props(f'flat no-caps aria-label="Quick access to {tab_label}"')
             
         with ui.row().classes('w-fit max-w-[96vw] mx-auto px-8 py-4 mt-2 mb-6 bg-slate-900/75 backdrop-blur-sm border border-slate-500/40 rounded-2xl shadow-lg justify-center relative z-10'):
             ui.label(
@@ -229,6 +230,38 @@ def create_routes():
                 "Through an immersive journey, bridge the gap\n"
                 "between classical physics and modern cosmology."
             ).classes('font-bold text-xl md:text-2xl text-blue-100 drop-shadow-md text-center lg:whitespace-pre whitespace-pre-wrap leading-relaxed').props('role=heading aria-level=2 tabindex=0')
+    
+        if (app.storage.user.get('name') or '').lower() == 'admin':
+            async def download_all_logs_csv():
+                accessible_notify('Syncing logs from all PCs & Cloud...', type_='info')
+                csv_path, count = await run.io_bound(build_merged_research_csv)
+                accessible_notify(f'Ready! Exporting {count} events from all PCs.', type_='success')
+                ui.download(csv_path, filename='cosmo_all_research_logs.csv')
+
+            with ui.row().classes('w-fit mx-auto gap-4 mt-2 mb-6 p-3 bg-slate-900/90 border border-emerald-400/50 rounded-xl shadow-lg items-center'):
+                ui.label('🔐 Admin Tools:').classes('text-emerald-300 font-bold text-base')
+                aria_button(
+                    '📊 Download All Logs (CSV)',
+                    'Download merged research logs from all computers as CSV',
+                    on_click=download_all_logs_csv
+                ).classes('!bg-green-600 hover:!bg-green-700 text-white font-bold px-4 py-2 rounded-lg')
+                aria_button(
+                    '⚙️ Admin Export Page',
+                    'Open full admin export page',
+                    on_click=lambda: ui.navigate.to('/admin-export')
+                ).classes('!bg-blue-600 hover:!bg-blue-700 text-white font-bold px-4 py-2 rounded-lg')
+                m34_unlocked = not are_advanced_modules_locked()
+                def toggle_admin_m34():
+                    app.storage.user['admin_unlock_m34'] = not app.storage.user.get('admin_unlock_m34', False)
+                    ui.navigate.to('/main')
+                aria_button(
+                    '🔓 Modules 3–4: ON' if m34_unlocked else '🔒 Modules 3–4: OFF',
+                    'Toggle visibility of Modules 3 and 4 for admin session',
+                    on_click=toggle_admin_m34
+                ).classes(
+                    ('!bg-purple-600 hover:!bg-purple-700' if m34_unlocked else '!bg-slate-700 hover:!bg-slate-600')
+                    + ' text-white font-bold px-4 py-2 rounded-lg'
+                )
     @ui.page('/physics-links')
     def physics_links():
       
@@ -342,12 +375,12 @@ def create_routes():
                 display_num = str(table_data.index((title, classical, cosmo, link)) + 1)
                 
                
-                is_locked = (link in ['/module3', '/module4']) and MODULES_LOCKED
+                is_locked = (link in ['/module3', '/module4']) and are_advanced_modules_locked()
                 btn_text = f"🔒 Module {display_num}" if is_locked else f"Go to Module {display_num}"
                 
               
                 btn = aria_button(btn_text, f"Go to {title}", 
-                    on_click=safe_click(lambda l=link: accessible_notify('Module under development: coming soon', type_='warning') if l in ['/module3', '/module4'] else ui.navigate.to(l))
+                    on_click=safe_click(lambda l=link, locked=is_locked: accessible_notify('Module under development: coming soon', type_='warning') if locked else ui.navigate.to(l))
                 ).classes('!bg-cyan-600 hover:!bg-cyan-500 text-white text-xl font-bold py-4 px-10 rounded-full shadow-[0_4px_0_rgb(21,94,117)] transition-transform active:translate-y-1 active:shadow-none border-2 border-white/20')
                 
                 
@@ -408,14 +441,14 @@ def create_routes():
                             for topic, link in topics:
                                 if link:
                                    
-                                    is_locked = (link in ['/module3', '/module4']) and MODULES_LOCKED
+                                    is_locked = (link in ['/module3', '/module4']) and are_advanced_modules_locked()
                                     btn_text = f"🔒 {topic}" if is_locked else topic
 
                                    
                                     btn = aria_button(
                                         btn_text,
                                         f"Go to {topic}",
-                                        on_click=safe_click(lambda l=link: accessible_notify('Module under development: coming soon', type_='warning') if l in ['/module3', '/module4'] else ui.navigate.to(l))
+                                        on_click=safe_click(lambda l=link, locked=is_locked: accessible_notify('Module under development: coming soon', type_='warning') if locked else ui.navigate.to(l))
                                     ).classes(
                                         'w-full text-left text-xl font-semibold !text-slate-800 '
                                         'hover:!text-blue-600 hover:bg-blue-50 py-4 px-6 rounded-xl '
@@ -443,15 +476,24 @@ def create_routes():
                 
                 user = app.storage.user.get('name')
                 
-                if user == 'admin':
+                if (user or '').lower() == 'admin':
                     ui.label('📒 All Reflections (Admin View)').classes('text-3xl font-extrabold text-indigo-900 mb-6 border-b-2 border-indigo-200 pb-2 w-full').props('role=heading aria-level=2 tabindex=0')
                     
                     entries = app_data.get('reflection_log', [])
+                    
                     if not entries:
                         ui.label("No reflections recorded yet.").classes('text-lg text-gray-500 italic')
                     else:
                         for entry in entries:
                             ui.markdown(entry).classes('p-4 mb-4 bg-gray-50 rounded-lg border-l-4 border-indigo-500 text-lg text-slate-800 shadow-sm')
+                    def download_ai_logs():
+                        logs = app_data.get('ai_chat_log', [])
+                        payload = json.dumps(logs, ensure_ascii=False, indent=2).encode('utf-8')
+                        ui.download(payload, filename='cosmo_ai_tutor_logs.json')
+
+                    with ui.row().classes('w-full justify-between items-center mt-8 mb-4 border-t-2 border-indigo-200 pt-6'):
+                        ui.label(f"🤖 AI Tutor Research Logs ({len(app_data.get('ai_chat_log', []))} turns)").classes('text-2xl font-extrabold text-indigo-900')
+                        aria_button('Download AI Logs (JSON)', 'Download AI tutor logs', on_click=download_ai_logs).classes('!bg-green-600 hover:!bg-green-700 text-white font-bold px-4 py-2 rounded-lg')
                 else:
                     ui.label('🗒️ Your Reflections').classes('text-3xl font-extrabold text-indigo-900 mb-6 border-b-2 border-indigo-200 pb-2 w-full').props('role=heading aria-level=2 tabindex=0')
                     
@@ -466,7 +508,34 @@ def create_routes():
                     if not found:
                         ui.label("You haven't written any reflections yet.").classes('text-xl text-gray-500 italic mt-4')
                         ui.label("Go to a module and use the 'Write Reflection' tool in the menu.").classes('text-lg text-gray-400')
+    @ui.page('/admin-export')
+    def admin_export_page():
+        if (app.storage.user.get('name') or '').lower() != 'admin':
+            ui.label('Access restricted to admin.').classes('text-red-500 p-8 text-xl').props('role=alert')
+            return
+        main_layout("Research Export (Admin Only)")
 
+        async def do_download_merged_csv():
+            accessible_notify('Syncing & merging logs from all PCs and Cloud...', type_='info')
+            csv_path, count = await run.io_bound(build_merged_research_csv)
+            events_lbl.set_text(f"Merged events (all PCs + Cloud): {count}")
+            accessible_notify(f'Exporting {count} merged events (CSV).', type_='success')
+            ui.download(csv_path, filename='cosmo_all_research_logs.csv')
+
+        async def do_download_merged_json():
+            accessible_notify('Syncing & merging full JSON from all PCs and Cloud...', type_='info')
+            json_path, ev_count, ai_count = await run.io_bound(build_merged_research_json)
+            events_lbl.set_text(f"Merged events (all PCs + Cloud): {ev_count}")
+            ai_lbl.set_text(f"Merged AI Tutor turns: {ai_count}")
+            accessible_notify(f'Exporting {ev_count} events and {ai_count} AI turns (JSON).', type_='success')
+            ui.download(json_path, filename='cosmo_all_research_data.json')
+
+        with ui.card().classes('mx-auto mt-10 p-8 bg-white text-slate-900 max-w-xl gap-4').props('role=region aria-label="Admin research export panel"'):
+            ui.label('Research Telemetry Export (All PCs + Cloud)').classes('text-2xl font-extrabold text-indigo-900').props('role=heading aria-level=1 tabindex=0')
+            events_lbl = ui.label(f"Local buffered events: {len(app_data.get('research_log', []))}").classes('text-xl font-bold').props('aria-live=polite')
+            ai_lbl = ui.label(f"Local AI Tutor turns: {len(app_data.get('ai_chat_log', []))}").classes('text-lg').props('aria-live=polite')
+            aria_button('📊 Download Merged CSV (Excel - All PCs)', 'Download merged CSV research log from all computers', on_click=do_download_merged_csv).classes('!bg-green-600 hover:!bg-green-700 text-white font-bold w-full')
+            aria_button('📦 Download Merged Full JSON (All PCs)', 'Download merged JSON data including AI chat logs and reflections from all computers', on_click=do_download_merged_json).classes('!bg-blue-600 hover:!bg-blue-700 text-white font-bold w-full')
 '''
 for i, title in enumerate(module_titles, 1):
                     with ui.card().classes(star_style).props(

@@ -95,9 +95,8 @@ auth.create_auth_routes()
 home.create_routes()       
 module1.create_page()    
 module2.create_page()    
-if not MODULES_LOCKED:  
-    module3.create_page()     
-    module4.create_page()     
+module3.create_page()
+module4.create_page()     
 
 async def keep_alive():
     while True:

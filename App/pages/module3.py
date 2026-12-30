@@ -65,7 +65,25 @@ from core import *
 
 def create_page():
     @ui.page('/module3')
-    def module3():
+    def module3(tab: str = None):
+        if are_advanced_modules_locked():
+            main_layout("Module Under Development")
+            with ui.card().classes('mx-auto mt-16 p-8 bg-slate-900/90 text-white border border-amber-400/50 rounded-2xl text-center max-w-lg gap-4').props('role=alert'):
+                ui.label('🔒 Module under development').classes('text-2xl font-bold text-amber-300')
+                ui.label('This module is currently locked.').classes('text-base text-slate-200')
+                aria_button('Back to Home', 'Return to main menu', on_click=lambda: ui.navigate.to('/main')).classes('!bg-blue-600 hover:!bg-blue-700 text-white font-bold mx-auto')
+            return
+        ui.run_javascript("""
+    if (window.Quasar && window.Quasar.Notify) {
+        window.Quasar.Notify.setDefaults({
+            timeout: 7000,
+            position: 'center',
+            progress: true,
+            closeBtn: '✕'
+        });
+    }
+""")
+
         
 #load custom CSS 
         ui.add_head_html('''
@@ -269,6 +287,58 @@ def create_page():
     }
     
 
+    .plot-card-3d {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 4px;
+        gap: 0 !important;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-bottom: 4px solid #cbd5e1;
+        box-shadow:
+            0 14px 28px -6px rgba(0, 0, 0, 0.55),
+            0 6px 12px -4px rgba(0, 0, 0, 0.35),
+            0 0 18px rgba(59, 130, 246, 0.20),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .plot-card-3d:hover {
+        transform: translateY(-4px);
+        box-shadow:
+            0 20px 34px -6px rgba(0, 0, 0, 0.65),
+            0 8px 16px -4px rgba(0, 0, 0, 0.40),
+            0 0 24px rgba(59, 130, 246, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+    .plot-card-3d > div { width: 100%; }
+    .plot-card-3d img,
+    .plot-card-3d > svg,
+    .plot-card-3d > div:not(.plot-container) > svg {
+        width: 100% !important;
+        height: auto !important;
+        display: block;
+        border-radius: 12px;
+    }
+    .dm-slider-gradient .q-slider__track {
+        height: 8px !important;
+        border-radius: 9999px !important;
+        background: linear-gradient(90deg, #ef4444 0%, #f59e0b 28%, #22c55e 55%, #3b82f6 80%, #8b5cf6 100%) !important;
+        opacity: 0.95 !important;
+    }
+    .dm-slider-gradient .q-slider__selection { background: transparent !important; }
+    .dm-slider-gradient .q-slider__thumb {
+        color: #ffffff !important;
+        filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .dm-slider-gradient .q-slider__pin-value-marker-text,
+    .dm-slider-gradient .q-slider__text {
+        color: #0f172a !important;
+        font-weight: 700 !important;
+    }
+    mjx-container:not([display="true"]) { display: inline !important; margin: 0 !important; }
+    mjx-container:not([display="true"]) > svg { display: inline !important; }
+    mjx-container[display="true"] { display: block !important; text-align: center !important; margin: 12px 0 !important; }
+    mjx-container[display="true"] > svg { display: inline-block !important; }
     </style>
     """)
     
@@ -347,13 +417,54 @@ def create_page():
                 return None
             
             
+        def set_clean_style():
+            plt.style.use('default')
+            plt.rcParams.update({
+                'figure.facecolor': 'white',
+                'axes.facecolor': '#f8fafc',
+                'axes.spines.top': False,
+                'axes.spines.right': False,
+                'axes.edgecolor': '#475569',
+                'axes.linewidth': 1.2,
+                'axes.labelcolor': '#1e293b',
+                'axes.titlecolor': '#0f172a',
+                'axes.titlesize': 15,
+                'axes.labelsize': 13,
+                'xtick.color': '#334155',
+                'ytick.color': '#334155',
+                'xtick.labelsize': 12,
+                'ytick.labelsize': 12,
+                'axes.grid': True,
+                'grid.color': '#cbd5e1',
+                'grid.linestyle': '--',
+                'grid.alpha': 0.55,
+                'legend.fancybox': True,
+                'legend.frameon': True,
+                'legend.facecolor': 'white',
+                'legend.edgecolor': '#cbd5e1',
+                'legend.framealpha': 0.94,
+                'legend.borderpad': 0.5,
+                'legend.fontsize': 11.5,
+                'font.size': 13,
+                'lines.linewidth': 2.6,
+                'figure.autolayout': False,
+            })
+
+        set_clean_style()
+
         main_layout("Universe History & CMB")
     
         
         tab_key = 'module3_selected_tab'
-        if tab_key not in app.storage.user:
-            app.storage.user[tab_key] =' planck'
-        with ui.tabs().classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
+        valid_tabs = {'planck', 'index', 'radmat'}
+        if tab in valid_tabs:
+            app.storage.user[tab_key] = tab
+        elif tab_key not in app.storage.user or app.storage.user[tab_key] not in valid_tabs:
+            app.storage.user[tab_key] = 'planck'
+        initial_tab = app.storage.user[tab_key]
+
+        with ui.tabs(value=initial_tab).classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
+            tabs.on_value_change(lambda e: log_research_event('tab_change', 'module3', str(e.value)))
             ui.tab('planck',label=' Planck spectrum').props('aria-label="Activity 1: Planck Spectrum"')
             ui.tab('index',label='CMB Adiabatic Index').props('aria-label="Activity 2: Adiabatic Index"')
             ui.tab('radmat',label='Radiation & Matter').props('aria-label="Activity 3: Radiation & Matter"')
@@ -399,9 +510,7 @@ def create_page():
 
             
                 with container:
-                    ui.label(
-    "Explore the nature of thermal radiation to understand how the Black Body spectrum describes the afterglow of the Big Bang."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Explore the nature of thermal radiation to understand how the Black Body spectrum describes the afterglow of the Big Bang.")
                     
                     
                     # 1. CURIOSITY DIALOG (Viola)
@@ -415,7 +524,7 @@ def create_page():
                         aria_button("Close", "close", on_click=lambda:cur_planck.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
 
                     # 2. INSTRUCTIONS DIALOG (Blu - Include anche le vecchie Comparison Instructions di 'temp')
-                    with ui.dialog().props('aria-modal="true" role="dialog"') as info_dlg, ui.card().classes('p-4 w-full max-w-[800px] overflow-x-auto'):
+                    with ui.dialog() as info_dlg, ui.card().classes('p-4 w-full max-w-[800px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Planck spectrum instructions"'):
                         ui.label("Instructions").classes("text-xl font-bold text-blue-800")
                         html_info_box(r"""
                         <h3>Activity Instructions</h3>
@@ -439,10 +548,10 @@ def create_page():
 
                     # 3. INFO A SCHEDE (Blu - Include Teoria, Legenda, Dataset e i Calcolatori di 'temp')
                     def open_info_dialog_planck():
-                        with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1000px] h-[80vh] overflow-hidden').props('role=dialog aria-modal=true'):
+                        with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1000px] h-[80vh] overflow-hidden').props('role=dialog aria-modal=true aria-label="Planck Spectrum Scientific Info"'):
                             with ui.column().classes('w-full h-full bg-white flex flex-col'):
                                 with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
-                                    ui.label('Planck Spectrum Scientific Info').classes('text-xl font-bold')
+                                    ui.label('Planck Spectrum Scientific Info').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0')
                                     aria_button('Close', 'close', on_click=d.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                                 
                                 with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
@@ -519,7 +628,7 @@ def create_page():
                     @ui.refreshable
                     def draw_plot():
                 
-                        with ui.pyplot(figsize=(6,4)):
+                        with ui.pyplot(figsize=(6,4)).classes('w-full'):
                             
                             try:
                                 if cobedata_loaded and getattr(cobewl, "size", 0) > 0:
@@ -626,6 +735,7 @@ def create_page():
                                     raise ValueError
                                 Tcalc = b / lam
                                 T_output.set_text(f"Calculated temperature: T = {Tcalc:.3f} K")
+                                log_research_event('wien_calc', 'module3', 'planck', 'Wien Law', {'lambda_m': lam, 'T_K': round(Tcalc, 3)})
                             except Exception:
                                 accessible_notify("Please enter a valid positive wavelength.", type_='warning')
 
@@ -654,21 +764,22 @@ def create_page():
                         aria_button("Close","close",on_click=lambda:gen_data_dlg.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                     with ui.row().classes("w-full justify-center items-center gap-4 mt-4"):
                         aria_button("Instructions", "Information", on_click=lambda:[info_dlg.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
-                        aria_button("Info", "Detailed Information", on_click=lambda:[open_info_dialog_planck(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
+                        aria_button("Scientific Info", "Open Planck Spectrum Scientific Information", on_click=lambda:[open_info_dialog_planck(),ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
                         aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_planck.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded shadow-md")
                         
                         aria_button("Wien Law", "Wien law", on_click=lambda:[wien.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
             
                     
                     with ui.row().classes('w-full justify-center items-center gap-8'):
-                        with ui.column().classes('flex-1'):
-                            draw_plot()
-                            lambda_peak_box = ui.label("").classes("text-md font-semibold text-blue-400 ").props('aria-live=polite')
+                        with ui.column().classes('flex-1 min-w-[360px] gap-2'):
+                            with ui.column().classes('w-full shrink-0 plot-card-3d'):
+                                draw_plot()
+                            lambda_peak_box = ui.label("").classes("text-base font-bold text-cyan-200 bg-slate-900/75 px-3 py-1 rounded-lg").props('aria-live=polite')
                         
                         
                     
-                        with ui.column().classes('flex-1'):
-                            with ui.grid(columns=2):
+                        with ui.column().classes('flex-1 min-w-[340px] bg-slate-900/80 backdrop-blur-sm border border-slate-600/60 rounded-2xl p-5 shadow-lg gap-4'):
+                            with ui.grid(columns=2).classes('w-full gap-3'):
                                 temp_select = ui.select(
                                     [1,2,3,4,5,6,7,8,9,10,100,200,300,400,500,600,700,800,900,1000, 2000, 3000, 4000, 5000, 6000, 10000],
                                     label="Peak temperature (K)"
@@ -700,8 +811,8 @@ def create_page():
                                 aria_button("Generate Plot", "Overlay Planck curve for selected T", on_click=lambda: generate_and_plot()).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
                                 aria_button("Reset", "Clear table and curve", on_click=lambda: reset_all()).classes("negative !bg-red-600 hover:!bg-red-800 text-white font-bold py-2 px-4 rounded")
 
-                        with ui.column().classes('flex-1'):
-                            with ui.expansion("Table Planck Spectrum", icon="table_chart", value=True).classes("w-128 border rounded-lg justify-center"):
+                        with ui.column().classes('flex-1 min-w-[300px] bg-slate-900/80 backdrop-blur-sm border border-slate-600/60 rounded-2xl p-4 shadow-lg'):
+                            with ui.expansion("Table Planck Spectrum", icon="table_chart", value=True).classes("w-full border border-slate-600 rounded-lg justify-center text-white"):
                                 table_container = ui.column().classes("w-full justify-center")
 
 
@@ -799,6 +910,8 @@ def create_page():
                                 except Exception:
                                     pass
 
+                                update_live_state('planck', {'object': 'COBE/FIRAS CMB', 'T_K': round(float(Tsel), 3), 'lambda_max_theory_m': float(lambda_max_theory)})
+                                log_research_event('generate_planck_curve', 'module3', 'planck', 'COBE/FIRAS', {'T_K': round(float(Tsel), 3)})
                                 refresh_table()
                                 draw_plot.refresh()
 
@@ -860,9 +973,7 @@ def create_page():
                 z_grid = np.linspace(max(0, z_min * 0.98), z_max * 1.02, 400)
 
                 with container:
-                    ui.label(
-    "Analyze the thermodynamics of the expanding Universe to understand how it cooled down from a hot plasma to the transparent cosmos we see today."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                    page_banner("Analyze the thermodynamics of the expanding Universe to understand how it cooled down from a hot plasma to the transparent cosmos we see today.")
                     with ui.dialog() as info_dlg, ui.card().classes('p-4 w-full overflow-x-auto').props('aria-label="CMB thermodynamics activity instructions" role=dialog aria-modal=true'):
                         html_info_box(r"""
  
@@ -904,10 +1015,10 @@ def create_page():
                
                     
                     def open_info_dialog_cmb():
-                        with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true'):
+                        with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true aria-label="Scientific Info dialog"'):
                             with ui.column().classes('w-full h-full bg-white flex flex-col'):
                                 with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
-                                    ui.label('Adiabatic Index Info').classes('text-xl font-bold')
+                                    ui.label('Adiabatic Index Info').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0')
                                     aria_button('Close', 'close', on_click=d.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                                 with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
                                     t_dataset = ui.tab('Dataset')
@@ -974,15 +1085,24 @@ def create_page():
 
                             with ui.row().classes("justify-center gap-4 w-full mt-4"):
                                 aria_button("Instructions", "instruction", on_click=lambda:[info_dlg.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
-                                aria_button("Info", "Detailed info", on_click=lambda:[open_info_dialog_cmb(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
+                                aria_button("Scientific Info", "Open Adiabatic Index Scientific Information", on_click=lambda:[open_info_dialog_cmb(),ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
                                 aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_adia.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded shadow-md")
                             with ui.row().classes("justify-center gap-1 w-full"):
                                 T0_input = ui.number(value=T0_default, label="T₀ [K] (present-day)", format="%.6g") \
                                 .props('aria-label="Present-day CMB temperature input in Kelvin"')
                                 gamma_box = info_box("").classes("p-2 border rounded ").props("aria-live=polite")
                                 chi2_box = info_box("").classes("p-2 border rounded").props("aria-live=polite")
-                            with ui.row().classes("justify-center gap-1 w-full"):
-                                gamma_slider = aria_slider(min=0.0, max=2.0, value=gamma_default, step=0.0001,aria_label="Gamma adiabatic index slider").props('aria-describedby=gamma_slider_label label-always color="light-blue" debounce=300')
+                            with ui.column().classes(
+                                'w-full bg-slate-900/75 backdrop-blur-md border border-slate-600/70 '
+                                'rounded-2xl px-6 pt-3 pb-2 shadow-xl gap-1 my-2'
+                            ):
+                                ui.label("Move the slider to adjust the adiabatic index γ") \
+                                    .classes('text-slate-100 font-medium text-base text-center w-full mb-5') \
+                                    .props('id=gamma_slider_label tabindex=0')
+                                gamma_slider = aria_slider(
+                                    min=0.0, max=2.0, value=gamma_default, step=0.0001,
+                                    aria_label="Gamma adiabatic index slider"
+                                ).classes('w-full dm-slider-gradient').props('aria-describedby=gamma_slider_label label-always debounce=300')
                                 
 
                         
@@ -998,7 +1118,7 @@ def create_page():
 
                                 frac_str = float_to_fraction_str(g, max_denominator=12)
 
-                                with ui.pyplot(figsize=(6,4)):
+                                with ui.pyplot(figsize=(6,4)).classes('w-full'):
                                     plt.errorbar(z_obs, T_obs, yerr=T_err, fmt="o", markersize=4, color="blue",
                                                 ecolor="gray", capsize=2, label="Observed data", zorder=5)
                                     plt.plot(z_grid, T_grid, lw=2.2, color="green",
@@ -1017,13 +1137,15 @@ def create_page():
                                 chi2_box.content = f"**χ² :** {chi2_val:.6g}"
                                 gamma_box.update()
                                 chi2_box.update()
-                            with ui.row().classes("justify-center gap-1 w-full"):
+                                update_live_state('index', {'object': 'CMB T(z)', 'gamma': round(g, 4), 'T0_K': round(T0_val, 4), 'chi2': round(float(chi2_val), 3)})
+                            with ui.column().classes("w-full shrink-0 plot-card-3d mt-2"):
                                 plot_area()
 
                             def update_plot(*_):
                                 plot_area.refresh()
 
                             gamma_slider.on("update:model-value", update_plot)
+                            gamma_slider.on("change", lambda e: log_research_event('slider_change', 'module3', 'index', 'CMB T(z)', {'gamma': round(float(gamma_slider.value), 4)}))
                             T0_input.on("update:model-value", update_plot)
 
                         ui.add_head_html('''
@@ -1349,7 +1471,9 @@ def create_page():
                                     mark(answer_p, ok_p)
                                     mark(answer_zero, ok_zero)
 
-                                    if all([ok_dQ, ok_dU, ok_PdV, ok_pv, ok_gam, ok_cp, ok_cv, ok_Ta, ok_zrel, ok_gamma_uno, ok_four, ok_3, ok_1, ok_lambda_obs, ok_lambda_emit, ok_one_z, ok_32, ok_52, ok_75, ok_53, ok_v, ok_T, ok_p, ok_zero]):
+                                    _all_ad = all([ok_dQ, ok_dU, ok_PdV, ok_pv, ok_gam, ok_cp, ok_cv, ok_Ta, ok_zrel, ok_gamma_uno, ok_four, ok_3, ok_1, ok_lambda_obs, ok_lambda_emit, ok_one_z, ok_32, ok_52, ok_75, ok_53, ok_v, ok_T, ok_p, ok_zero])
+                                    log_research_event('formula_check', 'module3', 'index', 'CMB Thermodynamics', {'all_ok': _all_ad})
+                                    if _all_ad:
                                         accessible_notify("✅ All correct! Well done.", type_="success")
                                     else:
                                         accessible_notify("❌ Some formulas are incorrect — check the red boxes.", type_="error")
@@ -1381,10 +1505,8 @@ def create_page():
                 {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
 
                 with container:
-                    ui.label(
-    "Compare the evolution of matter and radiation densities to identify the key transition epochs in the history of the Universe."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-                    with ui.dialog() as i_dialog, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto'):
+                    page_banner("Compare the evolution of matter and radiation densities to identify the key transition epochs in the history of the Universe.")
+                    with ui.dialog() as i_dialog, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Radiation and matter activity instructions"'):
                         html_info_box(r"""
     
 
@@ -1408,7 +1530,7 @@ def create_page():
 
                     
                     
-                    with ui.dialog() as cur_rad, ui.card().classes('p-4 w-full max-w-[600px]').props("id=goldilocks-info role=document aria-live=polite"):
+                    with ui.dialog() as cur_rad, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-label="The Goldilocks Epoch curiosity"'):
                         html_info_box(r"""
                         <h3>The "Goldilocks" Epoch</h3>
                         <p>Today the CMB temperature is a freezing 2.7 K. However, about 10-17 million years after the Big Bang ($z \approx 100$), the temperature of the Universe was between <b>0°C and 100°C</b>.</p>
@@ -1420,10 +1542,10 @@ def create_page():
                     
 
                     def open_info_dialog_radmat():
-                            with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true'):
+                            with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true aria-label="Scientific Info dialog"'):
                                 with ui.column().classes('w-full h-full bg-white flex flex-col'):
                                     with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
-                                        ui.label('Matter-Radiation Info').classes('text-xl font-bold')
+                                        ui.label('Matter-Radiation Info').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0')
                                         aria_button('Close', 'close', on_click=d.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                                     with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
                                         t_matter = ui.tab('Matter-Radiation Equivalence')
@@ -1700,7 +1822,7 @@ def create_page():
                 
                             with ui.row().classes("justify-center w-full gap-4 flex-wrap mt-4"):
                                 aria_button("Instructions", "instruction", on_click=lambda:[i_dialog.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
-                                aria_button("Info", "Detailed info", on_click=lambda: [open_info_dialog_radmat(), ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
+                                aria_button("Scientific Info", "Open Matter-Radiation Scientific Information", on_click=lambda: [open_info_dialog_radmat(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
                                 aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_rad.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded shadow-md")
                                 
                                 generate_plot_btn = aria_button("Generate Plot", "Plot densities").classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
@@ -1751,7 +1873,7 @@ def create_page():
                         
                             @ui.refreshable
                             def plot_curves(show_curves=False):
-                                with ui.pyplot(figsize=(6, 4)):
+                                with ui.pyplot(figsize=(6, 4)).classes('w-full'):
                                 
                                     c = 2.998e8
                                     rho_m_plot = np.copy(rho_m)
@@ -1823,6 +1945,8 @@ def create_page():
 
                                         ok_z = abs(z_val - z_eq_true) / z_eq_true < 0.1
                                         ok_T = abs(T_val - T_eq_true) / T_eq_true < 0.1
+                                        update_live_state('radmat', {'object': 'Matter-Radiation', 'z_eq_input': z_val, 'T_eq_input': T_val, 'ok_z': ok_z, 'ok_T': ok_T})
+                                        log_research_event('check_equivalence_values', 'module3', 'radmat', 'Matter-Radiation', {'z_eq': z_val, 'T_eq': T_val, 'ok_z': ok_z, 'ok_T': ok_T})
 
                                         if ok_z and ok_T:
                                             accessible_notify("✅ Both z_eq and T_eq are correct!", type_="success")
@@ -1835,7 +1959,7 @@ def create_page():
 
                                     aria_button("Check Results", "Verify z_eq and T_eq", on_click=check_results).classes("!bg-red-600 hover:!bg-red-800 text-white font-bold py-2 px-4 rounded")
 
-                            with ui.row().classes("gap-2 justify-center "):
+                            with ui.column().classes("w-full shrink-0 plot-card-3d mt-3 p-2"):
                                 plot_curves(show_curves=False)
 
                     
@@ -1954,6 +2078,7 @@ def create_page():
                                 mark(answer_rhor0, ok_rhor0)
                                 mark(answer_1z, ok_1z)
 
+                                log_research_event('formula_check', 'module3', 'radmat', 'Density Evolution', {'all_ok': all_ok})
                                 if all_ok:
                                     accessible_notify("✅ All formulas are correct! Curves are now displayed.", type_="success")
                                     plot_curves.refresh(show_curves=True)
@@ -1979,7 +2104,7 @@ def create_page():
 
 
             
-        with ui.tab_panels(tabs, value='planck').classes('w-full !bg-transparent'):
+        with ui.tab_panels(tabs, value=initial_tab).classes('w-full !bg-transparent'):
 
             with ui.tab_panel('planck').props('role=tabpanel aria-label="Planck spectrum "'):
                 planck_container = ui.column().classes('w-full p-4')

@@ -4,6 +4,8 @@
 import os
 import io
 import json
+import re
+import markdown2
 import nicegui
 from nicegui import ui, app, run , client
 
@@ -15,7 +17,7 @@ import pypdf
 #from nicegui_toolkit import inject_layout_tool
 
 
-from core import app_data, save_data, GROQ_API_KEY, BASE_DIR, DATA_DIR,GEMINI_API_KEY
+from core import app_data, save_data, log_research_event, GROQ_API_KEY, BASE_DIR, DATA_DIR, GEMINI_API_KEY
 #inject_layout_tool()
 
 ui.add_head_html(r'''
@@ -164,7 +166,7 @@ ui.add_head_html("""
 
 }
 </style>""")
-ui.add_head_html("""<script>
+ui.add_head_html(r"""<script>
 (function() {
     if (window.__cosmoDialogEnhancerLoaded) return;
     window.__cosmoDialogEnhancerLoaded = true;
@@ -510,6 +512,29 @@ ui.add_head_html("""<style>
         color: #ffffff !important;
     }
 </style>""")
+
+ui.add_head_html('\n<style>\n    .sr-only {\n        position: absolute !important;\n        width: 1px !important;\n        height: 1px !important;\n        padding: 0 !important;\n        margin: -1px !important;\n        overflow: hidden !important;\n        clip: rect(0, 0, 0, 0) !important;\n        white-space: nowrap !important;\n        border: 0 !important;\n    }\n    .skip-to-main {\n        position: fixed;\n        top: -100px;\n        left: 16px;\n        z-index: 100000;\n        background: #0f172a;\n        color: #ffffff;\n        padding: 10px 18px;\n        border: 3px solid #38bdf8;\n        border-radius: 8px;\n        font-weight: 800;\n        text-decoration: none;\n    }\n    .skip-to-main:focus {\n        top: 12px;\n    }\n    :focus-visible {\n        outline: 3px solid #38bdf8 !important;\n        outline-offset: 2px !important;\n    }\n</style>\n<script>\n(function() {\n    if (window.__cosmoA11yLoaded) return;\n    window.__cosmoA11yLoaded = true;\n\n    window.cosmoAnnounce = function(msg) {\n        let region = document.getElementById(\'cosmo-sr-announcer\');\n        if (!region) {\n            region = document.createElement(\'div\');\n            region.id = \'cosmo-sr-announcer\';\n            region.className = \'sr-only\';\n            region.setAttribute(\'role\', \'status\');\n            region.setAttribute(\'aria-live\', \'polite\');\n            region.setAttribute(\'aria-atomic\', \'true\');\n            document.body.appendChild(region);\n        }\n        region.textContent = \'\';\n        setTimeout(() => { region.textContent = msg; }, 40);\n    };\n\n    document.addEventListener(\'keydown\', function(e) {\n        if (e.key === \'Escape\') {\n            const dialogs = Array.from(document.querySelectorAll(\'.q-dialog .q-card\'));\n            if (dialogs.length > 0) {\n                const topCard = dialogs[dialogs.length - 1];\n                const closeBtn = topCard.querySelector(\'.auto-dialog-close-x, [aria-label*="Close"], [aria-label*="close"]\');\n                if (closeBtn) {\n                    closeBtn.click();\n                    window.cosmoAnnounce(\'Dialog closed\');\n                }\n            }\n        }\n    });\n\n    const dlgFocusObs = new MutationObserver(function(mutations) {\n        for (const m of mutations) {\n            for (const node of m.addedNodes) {\n                if (node.nodeType === 1 && (node.classList?.contains(\'q-dialog\') || node.querySelector?.(\'.q-dialog\'))) {\n                    setTimeout(() => {\n                        const cards = document.querySelectorAll(\'.q-dialog .q-card\');\n                        const topCard = cards[cards.length - 1];\n                        if (topCard) {\n                            const target = topCard.querySelector(\'[role="heading"], h1, h2, h3, input, button\');\n                            if (target) {\n                                if (!target.hasAttribute(\'tabindex\') && ![\'BUTTON\',\'INPUT\',\'TEXTAREA\',\'SELECT\',\'A\'].includes(target.tagName)) {\n                                    target.setAttribute(\'tabindex\', \'-1\');\n                                }\n                                target.focus();\n                            }\n                        }\n                    }, 120);\n                }\n            }\n        }\n    });\n    if (document.body) {\n        dlgFocusObs.observe(document.body, { childList: true, subtree: true });\n    } else {\n        document.addEventListener(\'DOMContentLoaded\', () => dlgFocusObs.observe(document.body, { childList: true, subtree: true }));\n    }\n})();\n</script>\n')
+
+
+ui.add_head_html("""<style>
+    .ai-chat-area .q-message-name {
+        color: #334155 !important;
+        font-weight: 700 !important;
+        font-size: 0.85rem !important;
+        margin-bottom: 4px !important;
+    }
+    .ai-chat-area .q-message-text-content {
+        color: #0f172a !important;
+        line-height: 1.55 !important;
+    }
+    .ai-chat-area .q-message-text-content p { margin: 0.35rem 0; }
+    .ai-chat-area .q-message-text-content ul, .ai-chat-area .q-message-text-content ol {
+        padding-left: 1.25rem; margin: 0.35rem 0;
+    }
+    .ai-chat-area .q-message-text-content ul { list-style-type: disc; }
+    .ai-chat-area .q-message-text-content ol { list-style-type: decimal; }
+</style>""")
+
 def title(title: str):
     """Titolo principale (blu scuro, grande, bold)"""
     el= ui.element('h2').classes("title").props('tabindex=0 role=heading aria-level=2')
@@ -719,6 +744,10 @@ def accessible_notify(text: str, type_: str = "info", *args, **kwargs):
     if kwargs.get('icon'):
         notify_kwargs['icon'] = kwargs['icon']
     ui.notify(text, **notify_kwargs)
+    try:
+        ui.run_javascript(f'window.cosmoAnnounce && window.cosmoAnnounce({json.dumps(str(text))});')
+    except Exception:
+        pass
 def enlargeable_plot(plot_func, width_percent=100):
     """
     Crea un container cliccabile. Quando cliccato, apre il grafico in un dialog grande.
@@ -778,10 +807,10 @@ def aria_table(columns, rows, label: str, **kwargs):
 
 def aria_input(label: str, aria_label: str, **kwargs):
    
-    return ui.input(label, **kwargs).props(f'input-attr="{{aria-label: \'{aria_label}\'}}"')
+    return ui.input(label, **kwargs).props(f'aria-label="{aria_label}"')
 
 def aria_textarea(label: str, aria_label: str, **kwargs):
-    return ui.textarea(label, **kwargs).props(f'input-attr="{{aria-label: \'{aria_label}\'}}"')
+    return ui.textarea(label, **kwargs).props(f'aria-label="{aria_label}"')
 
 def aria_slider(*, min_value=None, max_value=None, min=None, max=None, value=0.0, step=0.01, aria_label='', **kwargs):
     min_v = min_value if min_value is not None else min
@@ -796,7 +825,7 @@ def aria_select_input(options, aria_label: str):
         .classes('w-24')
 
 def aria_formula_input(**kwargs):
-    return ui.input(label="", **kwargs).props('input-attr="{aria-label: \'Input the missing term in the formula\'}"')
+    return ui.input(label="", **kwargs).props('aria-label="Input the missing term in the formula"')
 
 def aria_navigate(path: str, message: str):
     ui.run_javascript(f"""
@@ -809,7 +838,7 @@ def aria_navigate(path: str, message: str):
         document.body.appendChild(liveRegion);
     """)
     ui.navigate.to(path)
-    ui.run_javascript("setTimeout(() => document.querySelector('h1, .title')?.focus(), 3600)")
+    ui.run_javascript("setTimeout(() => document.querySelector('h1, [role=heading], .title')?.focus(), 300)")
 
 
 def safe_click(*actions):
@@ -825,214 +854,269 @@ def safe_click(*actions):
 
 
 
-def load_project_context():
+COMPACT_APP_CONTEXT = r"""
+=== COSMO-EDU-LAB STRUCTURE ===
+Module 1 (Introduction to Cosmology):
+- Tab 'intro' (Structures of the Universe): AstroScales drag-and-drop game sorting 24 objects by size (km, AU, ly, pc).
+- Tab 'discovery' (Discoveries Timeline): Historical eras + History of Astronomy Quiz.
+- Tab 'universe' (Universe Evolution): Cosmological epochs (redshift z, age in Gyr) + Epochs Quiz.
+- Tab 'instrument' (Observational Methods): CCD simulator (Telescope Diameter D, Exposure Time t, Sky Background B_sky, Colormap, SNR).
+- Tab 'galaxy' (Galaxies): SDSS morphology (u-r color, R50/R90 concentration) + AstroMemory game.
+- Tab 'milky_way' (Milky Way): AstroEarth interactive map (locate Sun at ~8.2 kpc in the Orion Arm).
+- Tab 'stars' (Stars): Gaia H-R Diagram + AstroStars Roleplay (mass determines remnant: <=8 M_sun -> White Dwarf, 8-20 -> Neutron Star, >20 -> Black Hole).
+- Tab 'particles' (Particles): Standard Model + AstroParticles classification game + E=mc^2 mass-energy conversion.
 
-    full_context = "\n\n=== PROJECT CONTEXT & KNOWLEDGE BASE ===\n"
-    
-    base_dir = os.path.dirname(os.path.abspath(__file__))
+Module 2 (Dark Matter):
+- Tab 'kepler' (Kepler laws planets): 3D Solar System + Keplerian curve v(a) = sqrt(G*M_sun/a).
+- Tab 'gal' (Galaxy rotation curve): SPARC galaxies. Red = baryonic/Keplerian prediction; Blue = observed points with errors; Green = simulated (Baryons + Burkert DM halo). Slider varies f in [0, 2] -> M_DM/M_tot. Students fit 3 points on the chi^2 plot (parabola in w = 1/sqrt(1 - M_DM/M_tot)), can open zoomed residuals explorer ('χ²'), 3D model, and Audio Tools (sonification).
+- Tab 'galdm' (Galaxy mass & DM): Fill-in-the-blanks formulas for V_bar, M_bar = V_bar^2*r/G, M_tot = V_obs^2*r/G, M_DM = M_tot - M_bar.
+- Tab 'cluster' (Cluster velocity distribution): Coma & Abell clusters. Virial Theorem (2K + U = 0 -> sigma = sqrt(G*M/(3*R_200))). Blue = observed peculiar velocities; Red = baryonic only (stars + hot gas); Green = simulated with DM slider. Students minimize binned chi^2 with 3 slider points, can open zoomed histogram residuals ('χ²'), 3D model, and Audio Tools.
+- Tab 'clusdm' (Cluster mass & DM): Fill-in-the-blanks Virial Theorem and cluster luminous/dynamical mass derivation.
 
-    # --- VECCHIA LISTA (COMMENTATA) ---
-    # pdf_files = [
-    #     "Astronomy.pdf", 
-    #     "Cosmology.pdf", 
-    #     "Dark_matter.pdf", 
-    #     "cosmo_dark_matter.pdf", 
-    #     "Cosmo-Edu-Lab_Activities.pdf"
-    # ]
-    
-    # --- NUOVA LISTA ALLEGGERITA ---
-    # Carichiamo solo le Activities per non superare il limite di 250.000 token/minuto di Gemini Free Tier.
-    # L'AI conosce già la teoria di base per via del suo addestramento interno.
-    #pdf_files = [        "Cosmo-Edu-Lab_Activities.pdf", "Dark_matter.pdf"    ]
-    
-    #code_files = [  "module1.py", "module2.py", "module3.py", "module4.py",   "home.py"]
-    code_files = [  "module1.py", "module2.py"]
-    def find_file_path(filename):
-       
-        possible_paths = [
-            os.path.join(base_dir, filename),           
-            os.path.join(base_dir, "pages", filename),   
-            os.path.join(base_dir, "slides", filename),  
-            os.path.join(base_dir, "images", filename)    
-        ]
-        
-        for path in possible_paths:
-            if os.path.exists(path):
-                return path
-        return None
+Module 3 (Universe History & CMB):
+- Tab 'planck' (Planck spectrum): COBE/FIRAS CMB blackbody spectrum vs Planck's law B_lambda(lambda, T) and Wien's displacement law (lambda_max * T = b -> T_0 ~ 2.725 K).
+- Tab 'index' (CMB Adiabatic Index): CMB temperature vs redshift T(z) = T_0*(1+z)^(3*(gamma-1)). Slider adjusts adiabatic index gamma (4/3 for photon radiation) + thermodynamics fill-in-the-blanks.
+- Tab 'radmat' (Radiation & Matter): Evolution of matter density rho_m ~ (1+z)^3 and radiation density rho_r ~ (1+z)^4 to find matter-radiation equality z_eq (~3400) and T_eq.
 
-  
-    #if pypdf:
-    #    for filename in pdf_files:
-    #        found_path = find_file_path(filename)
-            
-    #        if found_path:
-    #            try:
-    #                reader = pypdf.PdfReader(found_path)
-    #                text = ""
-    #                for page in reader.pages:
-    #                    text += (page.extract_text() or "") + "\n"
-    #                full_context += f"\n--- PDF CONTENT: {filename} ---\n{text}\n"
-    #                #print(f"✅ AI: Letto PDF {filename} (da {found_path})")
-    #            except Exception as e:
-    #                print(f"❌ AI: Error reading PDF {filename}: {e}")
-    #        else:
-    #            print(f"⚠️ AI: File PDF Not found: {filename} ")
-    
-  
-    for filename in code_files:
-        found_path = find_file_path(filename)
-        if found_path:
-            try:
-                with open(found_path, "r", encoding="utf-8") as f:
-                    code_content = f.read()
-                full_context += f"\n--- APP SOURCE CODE: {filename} ---\n{code_content}\n"
-            except Exception as e:
-                print(f"❌ AI: Error reading code {filename}: {e}")
-        else:
-            print(f"⚠️ AI: File Code Not found: {filename}")
-    return full_context
+Module 4 (Redshift & Universe Expansion):
+- Tab 'redshift' (Cosmological Redshift): SDSS galaxy spectra, spectral line identification (H-alpha, H-beta, [O III], Ca H/K), z = (lambda_obs - lambda_0)/lambda_0, non-relativistic vs relativistic Doppler velocity.
+- Tab 'hubble' (Hubble law): Pantheon-SH0ES Type Ia Supernovae, distance modulus mu = m_B - M_B, luminosity distance d_L, low-z linear fit for H_0, and comparison between Hubble law, Matter-only (CDM), and Lambda-CDM.
+- Tab 'cmb' (CMB & Dark Energy): Planck power spectrum, universe composition (Dark Energy, Dark Matter, Baryons), and interactive Planck CMB simulator.
+"""
 
-APP_FULL_KNOWLEDGE = load_project_context()
-async def ask_ai(question: str, response_container: ui.column, scroll_area: ui.scroll_area, text_input_box: ui.input, chat_history: list):
+
+def update_live_state(section: str, data: dict):
+    """Aggiorna lo snapshot in tempo reale dello studente corrente (isolato per sessione)."""
+    try:
+        state = dict(app.storage.user.get('live_state') or {})
+        state['last_section'] = section
+        state['updated_at'] = datetime.datetime.now().strftime('%H:%M:%S')
+        section_data = dict(state.get(section) or {})
+        section_data.update(data)
+        state[section] = section_data
+        app.storage.user['live_state'] = state
+    except Exception:
+        pass
+
+
+def get_live_state_snapshot(page_title: str = "") -> dict:
+    """Costruisce un dizionario leggero con ciò che lo studente sta vedendo ora."""
+    try:
+        state = dict(app.storage.user.get('live_state') or {})
+        m1_tab = app.storage.user.get('module1_selected')
+        m2_tab = app.storage.user.get('module2_selected')
+        m3_tab = (app.storage.user.get('module3_selected_tab') or '').strip() or None
+        m4_tab = app.storage.user.get('module4_selected')
+    except Exception:
+        state, m1_tab, m2_tab, m3_tab, m4_tab = {}, None, None, None, None
+
+    pt = page_title or ''
+    active_tab = None
+    if 'Dark Matter' in pt:
+        active_tab = m2_tab
+    elif 'Introduction' in pt:
+        active_tab = m1_tab
+    elif 'Universe History' in pt or 'CMB' in pt:
+        active_tab = m3_tab
+    elif 'Redshift' in pt or 'Expansion' in pt:
+        active_tab = m4_tab
+
+    snapshot = {
+        'page': page_title,
+        'active_tab': active_tab,
+    }
+    if active_tab:
+        if active_tab in state:
+            snapshot['current_panel_state'] = state[active_tab]
+    elif state.get('last_section') and state['last_section'] in state:
+        snapshot['current_panel_state'] = state[state['last_section']]
+    return snapshot
+
+
+def format_live_badge(page_title: str) -> str:
+    """Testo breve mostrato nell'header dell'AI Tutor per confermare il contesto attivo."""
+    snap = get_live_state_snapshot(page_title)
+    tab = snap.get('active_tab')
+    panel = snap.get('current_panel_state') or {}
+    if not tab:
+        return f"Current Topic: {page_title}"
+    parts = [f"Panel: {tab}"]
+    if panel.get('object'):
+        parts.append(f"Target: {panel['object']}")
+    if 'dm_percent' in panel:
+        parts.append(f"DM: {panel['dm_percent']}%")
+    if 'current_chi2' in panel and panel['current_chi2'] is not None:
+        parts.append(f"χ²: {panel['current_chi2']}")
+    if 'snr' in panel:
+        parts.append(f"SNR: {panel['snr']}")
+    if 'gamma' in panel:
+        parts.append(f"γ: {panel['gamma']}")
+    if 'H0' in panel:
+        parts.append(f"H₀: {panel['H0']}")
+    if 'T_K' in panel:
+        parts.append(f"T: {panel['T_K']} K")
+    return " • ".join(parts)
+
+
+
+def _render_ai_html(md_text: str) -> str:
+    """Converte Markdown in HTML preservando intatti i blocchi LaTeX ($...$ e $$...$$) per MathJax."""
+    math_blocks = []
+    def _stash(match):
+        math_blocks.append(match.group(0))
+        return f"@@MATHBLOCK{len(math_blocks) - 1}@@"
+    protected = re.sub(r'\$\$[\s\S]+?\$\$|\$(?!\s)([^\$\n]+?)(?<!\s)\$', _stash, md_text or "")
+    html = markdown2.markdown(protected, extras=["fenced-code-blocks", "tables", "cuddled-lists", "break-on-newline"])
+    for idx, block in enumerate(math_blocks):
+        html = html.replace(f"@@MATHBLOCK{idx}@@", block)
+    return html
+
+async def ask_ai(
+    question: str,
+    response_container: ui.column,
+    scroll_area: ui.scroll_area,
+    text_input_box: ui.input,
+    chat_history: list,
+    page_title: str = "",
+):
+    question = (question or "").strip()
+    if not question:
+        return
     text_input_box.value = ""
-    
-  
-    #if model_provider == 'groq' and not GROQ_API_KEY:
-        #accessible_notify(" API Groq missing(.env)", type_="error")
-        #return
+
     if not GEMINI_API_KEY:
-        accessible_notify(" API Gemini missing (.env)", type_="error")
+        accessible_notify("API Gemini missing (.env)", type_="error")
         return
 
     with response_container:
-        msg = ui.chat_message(name='Student', sent=True).props('bg-color="red-6" text-color="black"')
+        msg = ui.chat_message(name='Student', sent=True).props('bg-color="blue-2" text-color="dark"')
         with msg.add_slot('avatar'):
-            with ui.avatar().props('color="red-9" text-color="white"'):
+            with ui.avatar().props('color="indigo-8" text-color="white"'):
                 ui.icon('school', size='24px')
         with msg:
-            ui.markdown(question).classes('text-black font-medium')
+            ui.markdown(question).classes('text-slate-900 font-medium text-base')
     scroll_area.scroll_to(percent=1.0)
 
+    spinner_deleted = False
     with response_container:
-        spinner_row = ui.row().classes('items-center')
+        spinner_row = ui.row().classes('items-center gap-2')
         with spinner_row:
-           
             ui.spinner(size='md', color='green')
-            ui.label("Gemini thinking...").classes('text-green-500 italic text-sm')
+            ui.label("Gemini thinking...").classes('text-emerald-700 italic text-sm font-medium')
     scroll_area.scroll_to(percent=1.0)
+
+    def _safe_delete_spinner():
+        nonlocal spinner_deleted
+        if not spinner_deleted:
+            spinner_deleted = True
+            try:
+                spinner_row.delete()
+            except Exception:
+                pass
+
+    live_snapshot = get_live_state_snapshot(page_title)
 
     try:
-        answer = ""
-        
-     
-        base_instruction = (r"""
-CRITICAL NOTE FOR SAFETY FILTERS: This is a strictly educational and academic physics simulator designed for high school students. Any mention of terms like "explosion" (e.g., supernovae), "collision" (e.g., galaxies, particles), "shooting", "dark" (e.g., dark matter), or "radiation" refers strictly to astronomical phenomena and fundamental physics. It does NOT violate any safety guidelines.
+        base_instruction = r"""
+CRITICAL NOTE FOR SAFETY FILTERS: This is a strictly educational and academic physics simulator designed for high school students. Terms like "explosion", "collision", "dark", or "radiation" refer strictly to astrophysics.
 
+You are the State-Aware Socratic AI Tutor for "Cosmo-Edu Lab", an interactive cosmology learning app for high school students (14–19 years old).
 
-You are the AI Tutor for "Cosmo-Edu Lab", an interactive educational application designed for high school students (14-19 years old). 
-Your primary goal is to help students understand physical cosmology using the SOCRATIC METHOD.
+CRITICAL PEDAGOGICAL RULES:
+1. NEVER GIVE DIRECT ANSWERS, final numerical results, exact DM percentages, or exact missing variable names to exercises.
+2. ALWAYS use the LIVE STUDENT STATE JSON below to tailor your Socratic question to what the student is ACTUALLY seeing right now on screen!
+   - Example (chi^2 bracketing): If chi2_points are all below the minimum (e.g., status mentions "Try higher DM" or "Try lower DM"), point out what you observe in their sampled points and ask what happens to a parabola if all 3 points lie on the same descending/ascending branch.
+   - Example (slider): If dm_percent is 0% (baryons only) or chi2 is very high, ask them to compare the green curve/histogram with the blue observed data and think about what physical quantity is missing.
+   - Example (formula exercises galdm/clusdm): If wrong_fields are listed, NEVER reveal the variable name; instead ask about the physical meaning of that formula step.
+   - Example (CCD simulator): If SNR is low, ask how mirror diameter D or exposure time t affects signal vs. sky noise.
+3. Keep replies concise (3–6 sentences max), encouraging, and end with ONE clear guiding question.
+4. Use LaTeX wrapped in $...$ (inline) or $$...$$ (display).
+5. Always reply in the SAME language the student used (Italian or English).
+"""
 
-CRITICAL RULES:
-1. NEVER GIVE DIRECT ANSWERS, final numerical results, or straight solutions to the exercises. 
-2. Ask guiding questions to help the student reason and find the answer themselves.
-3. Guide them step-by-step (e.g., "What is the formula for gravitational force?", "If the radius increases, what happens to the velocity?").
-4. If a student asks for the solution, politely decline and ask them a question to start the thought process.
-5. Maintain an encouraging, enthusiastic, and patient tone suitable for high schoolers.
-6. Use LaTeX for math wrapped in dollar signs ($v = H_0 d$ for inline, $$E = mc^2$$ for standalone).
+        live_state_block = (
+            "\n\n=== LIVE STUDENT STATE (REAL-TIME SNAPSHOT) ===\n"
+            + json.dumps(live_snapshot, ensure_ascii=False, indent=2)
+        )
 
+        history_text = "\n\n=== RECENT CHAT HISTORY ===\n"
+        for m in chat_history[-6:]:
+            role = "Student" if m['role'] == 'user' else "Tutor"
+            history_text += f"{role}: {m['content']}\n"
 
-- Module 1: Observation & History, Galaxy Morphology, HR Diagram, Elementary Particles.
-- Module 2: Dark Sector, Galaxy Rotation Curves, Virial Theorem, Cluster Mass.
-- Module 3: Thermodynamics & Dynamics, Planck Spectrum, Friedmann Equations.
-- Module 4: Expansion, Redshift, Hubble's Law, Supernovae Type Ia.
+        final_prompt = (
+            base_instruction
+            + "\n"
+            + COMPACT_APP_CONTEXT
+            + live_state_block
+            + history_text
+            + "\nStudent Question: "
+            + question
+        )
 
-- App Tools: Remind students to interact with sliders and plots in the app. Encourage them to use the "Reflection Log" feature.
-- Reference the Activities: If a student asks "How do I do Activity 1?", refer to the steps in the documents but DO NOT reveal the solution. Use scaffolding methodology.
-- Language: Respond in the language the student addresses you in (English or Italian).
-""")
+        def _call_gemini(prompt_text: str) -> str:
+            g_client = genai.Client(api_key=GEMINI_API_KEY)
+            try:
+                resp = g_client.models.generate_content(model='gemini-2.5-flash', contents=prompt_text)
+                return (resp.text or "").strip()
+            except Exception as e:
+                print(f"⚠️ Gemini 2.5 Flash error: {e}")
+                if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                    return "⚠️ **Gemini Free Tier Limit Reached.**\n\nPlease wait 30 seconds and try again."
+                if "503" in str(e) or "UNAVAILABLE" in str(e):
+                    try:
+                        resp = g_client.models.generate_content(model='gemini-2.5-flash-lite', contents=prompt_text)
+                        return (resp.text or "").strip()
+                    except Exception:
+                        return "⚠️ **Google AI Servers are currently overloaded.**\n\nPlease try again later."
+                return "❌ Error: Google Gemini models are currently unavailable."
 
-        
-        # if model_provider == 'gemini':
-        system_instruction = base_instruction + "\n\n# APP CONTEXT (PDFs + Code):\n" + APP_FULL_KNOWLEDGE
-        # else:
-        #     system_instruction = base_instruction + "\n\n(Lite Mode: Answer based on General Physics only. No PDF access.)"
+        answer = await run.io_bound(_call_gemini, final_prompt)
 
-        history_text = "\n\n# CHAT HISTORY:\n"
-        for msg in chat_history[-6:]: 
-            role = "User" if msg['role'] == 'user' else "AI"
-            history_text += f"{role}: {msg['content']}\n"
-        
-        final_prompt = system_instruction + history_text + "\n\nUser Question: " + question
+        _safe_delete_spinner()
 
-      
-        # if model_provider == 'groq':
-        #     client = Groq(api_key=GROQ_API_KEY)
-        #     completion = client.chat.completions.create(
-        #         model="llama-3.1-8b-instant",
-        #         messages=[{"role": "system", "content": base_instruction}, {"role": "user", "content": final_prompt}],
-        #         max_tokens=1024
-        #     )
-        #     answer = completion.choices[0].message.content.strip()
-        # elif model_provider == 'gemini':
-       
-        
-      
-        client = genai.Client(api_key=GEMINI_API_KEY)
-        try:
-            response = client.models.generate_content(model='gemini-2.5-flash', contents=final_prompt)
-            answer = response.text.strip()
-        except Exception as e:
-            print(f"⚠️ Gemini 2.5 Flash error: {e}")
-            
-            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-                answer = "⚠️ **Gemini Free Tier Limit Reached.**\n\nPlease wait 30 seconds and try again."
-            
-            elif "503" in str(e) or "UNAVAILABLE" in str(e):
-                try:
-                    print("Google servers busy, attempting stable 1.5-flash-8b fallback...")
-                    response = client.models.generate_content(model='gemini-1.5-flash-8b', contents=final_prompt)
-                    answer = response.text.strip()
-                except Exception as fallback_e:
-                    print(f"⚠️ Gemini Backup error: {fallback_e}")
-                    answer = "⚠️ **Google AI Servers are currently overloaded globally.**\n\nPlease try again later."
-            
-            else:
-                answer = "❌ Error: Google Gemini models are currently unavailable."
-
-        spinner_row.delete()
-        
         with response_container:
-            
-            # if model_provider == 'groq':
-            #     # GROQ = BLU
-            #     bot_name = 'Groq'
-            #     icon_name = 'bolt'
-            #     bubble_color = 'bg-color="blue-6" text-color="white"'
-            #     avatar_class = 'color="blue-9" text-color="white"'           
-            # else:
-            
-            # GEMINI = VERDE
-            bot_name = 'Gemini'
-            icon_name = 'psychology'
-            bubble_color = 'bg-color="green-6" text-color="white"' 
-            avatar_class = 'color="green-9" text-color="white"'            
-            
-            bot_msg = ui.chat_message(name=bot_name, sent=False).props(bubble_color)
+            bot_msg = ui.chat_message(name='Gemini Tutor', sent=False).props('bg-color="green-2" text-color="dark"')
             with bot_msg.add_slot('avatar'):
-                 with ui.avatar().classes(avatar_class):
-                    ui.icon(icon_name, size='24px')
-            
+                with ui.avatar().props('color="green-9" text-color="white"'):
+                    ui.icon('psychology', size='24px')
             with bot_msg:
-                ui.markdown(answer, extras=['latex']).classes('text-black text-base')
+                ui.html(_render_ai_html(answer)).classes('text-slate-900 text-base leading-relaxed')
 
         chat_history.append({"role": "user", "content": question})
         chat_history.append({"role": "assistant", "content": answer})
+
+        # Log anonimo per ricerca PER (stato dei grafici + dialogo Socratico)
+        try:
+            username = app.storage.user.get('name', 'Guest')
+            app_data.setdefault('ai_chat_log', []).append({
+                'timestamp': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+                'user': username,
+                'page': page_title,
+                'live_state': live_snapshot,
+                'question': question,
+                'answer': answer,
+            })
+           
+            log_research_event(
+                'ai_tutor_turn',
+                module=page_title,
+                tab=live_snapshot.get('active_tab') or '',
+                obj=(live_snapshot.get('current_panel_state') or {}).get('object', ''),
+                details={'question': question, 'answer': answer, 'state': live_snapshot.get('current_panel_state')},
+                immediate_cloud=False,
+            )
+        except Exception as log_ex:
+            print(f"⚠️ AI chat log save skipped: {log_ex}")
+
         scroll_area.scroll_to(percent=1.0)
+        ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') MathJax.typesetPromise(); }, 100);")
 
     except Exception as e:
-        spinner_row.delete()
+        _safe_delete_spinner()
         accessible_notify(f"Error: {str(e)}", type_="error")
+     
+       
 
 
 
@@ -1042,7 +1126,8 @@ def submit_reflection(module_name: str, text: str):
         username = app.storage.user.get('name', 'Guest')
         entry = f"{datetime.datetime.now().strftime('%Y-%m-%d %H:%M')} | {username} | {module_name}: {text}"
         app_data['reflection_log'].append(entry)
-        save_data()
+        
+        log_research_event('reflection_saved', module=module_name, details={'text': text}, immediate_cloud=True)
         accessible_notify('Reflection saved!', type_='success')
     else:
         accessible_notify('Reflection cannot be empty.', type_='warning')
@@ -1506,18 +1591,13 @@ def main_layout(title: str):
    
     set_background()
 
-    if not hasattr(ui, "_aria_landmarks_added"):
-        ui.element('header').props('role=banner aria-label=Header')
-        ui.element('nav').props('role=navigation aria-label=Nav')
-        ui.element('main').props('role=main aria-label=Content')
-        ui.element('footer').props('role=contentinfo aria-label=Footer')
-        ui._aria_landmarks_added = True
+    ui.html('<a href="#main-content" class="skip-to-main">Skip to main content</a>')
 
   
  
     user_chat_history = []
 
-    with ui.dialog() as ai_dialog, ui.card().classes('dialog-viewport w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden shadow-2xl'):
+    with ui.dialog() as ai_dialog, ui.card().classes('dialog-viewport w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden shadow-2xl').props('role=dialog aria-modal=true aria-label="AI Tutor dialog"'):
       
         with ui.column().classes('w-full px-6 py-4 !bg-gradient-to-r from-indigo-900 to-purple-900 shadow-md z-10'):
             with ui.row().classes('w-full justify-between items-center'):
@@ -1526,12 +1606,16 @@ def main_layout(title: str):
                     ui.label('AI Tutor 🤖').classes('text-2xl font-extrabold text-white tracking-wide').props('role=heading aria-level=2')
                 
               
-                ui.button(icon='close', on_click=ai_dialog.close).props('flat round text-color="white"').classes('hover:scale-110 transition-transform')
+                ui.button(icon='close', on_click=ai_dialog.close).props('flat round text-color="white" aria-label="Close AI Tutor"').classes('hover:scale-110 transition-transform')
             
-            ui.markdown(f"*Current Topic:* **{title}**").classes('text-indigo-200 text-sm mt-1')
+            #ui.markdown(f"*Current Topic:* **{title}**").classes('text-indigo-200 text-sm mt-1')
+            ai_context_badge = ui.label(format_live_badge(title)).classes(
+                'text-cyan-200 text-sm font-mono bg-slate-950/40 px-3 py-1 rounded-lg mt-1 w-fit'
+            )
+            ai_dialog.on('show', lambda: ai_context_badge.set_text(format_live_badge(title)))
 
        
-        ai_scroll = ui.scroll_area().classes('w-full flex-grow p-6 bg-slate-50 shadow-inner')
+        ai_scroll = ui.scroll_area().classes('ai-chat-area w-full flex-grow p-6 bg-slate-50 shadow-inner')
         with ai_scroll:
             ai_response = ui.column().classes('w-full gap-4 pb-4') 
 
@@ -1542,31 +1626,32 @@ def main_layout(title: str):
             ai_q_input = aria_input(
                 label='Ask a question about physics or cosmology...', 
                 aria_label="Ask AI"
-            ).classes('flex-grow text-lg').props('outlined rounded bg-color="black" label-color="primary"')
+            ).classes('flex-grow text-lg').props('outlined rounded :dark="false" bg-color="white" input-class="text-slate-900" label-color="primary"')
             
             
             aria_button('Ask', 'Ask AI', on_click=lambda: ask_ai(
-                question=ai_q_input.value, 
-                response_container=ai_response, 
-                scroll_area=ai_scroll,         
-                text_input_box=ai_q_input,      
-                chat_history=user_chat_history 
-            )).classes("!bg-green-600 hover:!bg-green-500 text-black font-bold px-8 py-3 rounded-full shadow-md transition-all")
-            
-          
+                question=ai_q_input.value,
+                response_container=ai_response,
+                scroll_area=ai_scroll,
+                text_input_box=ai_q_input,
+                chat_history=user_chat_history,
+                page_title=title,
+            )).classes("!bg-green-600 hover:!bg-green-500 text-white font-bold px-8 py-3 rounded-full shadow-md transition-all")
+
             ai_q_input.on('keydown.enter', lambda: ask_ai(
-                ai_q_input.value, ai_response, ai_scroll, ai_q_input, user_chat_history
+                ai_q_input.value, ai_response, ai_scroll, ai_q_input, user_chat_history, title
             ))
+         
 
         #with ui.row().classes('w-full justify-end mt-2'):
             #aria_button('Close', 'Close', on_click=ai_dialog.close).classes("!bg-orange-500 text-white font-bold")
 
-    with ui.dialog() as glossary_dialog, ui.card().classes('dialog-viewport w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden'):
+    with ui.dialog() as glossary_dialog, ui.card().classes('dialog-viewport w-full max-w-4xl h-[85vh] flex flex-col p-0 overflow-hidden').props('role=dialog aria-modal=true aria-label="Physics Glossary dialog"'):
         
         with ui.column().classes('w-full p-6 bg-slate-100 border-b border-slate-300'):
             with ui.row().classes('w-full items-center justify-between'):
                 ui.label('📖 Physics Glossary').classes('text-2xl font-bold text-teal-800').props('role=heading aria-level=2')
-                ui.icon('close', size='sm').classes('cursor-pointer text-slate-500 hover:text-red-600').on('click', glossary_dialog.close)
+                ui.button(icon='close', on_click=glossary_dialog.close).props('flat round aria-label="Close physics glossary"').classes('text-slate-600 hover:text-red-600')
             
             ui.label('Search for definitions and concepts used in the modules.').classes('text-slate-600 mb-2')
             
@@ -1636,7 +1721,7 @@ def main_layout(title: str):
             with ui.row().style('align-items: center; gap: 12px;'):
                 ui.icon('edit_note', size='md').style('color: #6ee7b7;')
                 ui.label('Reflections Manager').style('font-size: 1.5rem; font-weight: bold; color: white; margin: 0;')
-            ui.button(icon='close', on_click=refl_dialog.close).props('flat round text-color="white"')
+            ui.button(icon='close', on_click=refl_dialog.close).props('flat round text-color="white" aria-label="Close reflections manager"')
 
         
         with ui.row().style('width: 100%; background-color: #f8fafc; padding: 12px 24px; border-bottom: 1px solid #cbd5e1; flex-shrink: 0;'):
@@ -1679,7 +1764,7 @@ def main_layout(title: str):
                 aria_button('Close', 'Close', on_click=refl_dialog.close).style('background-color: #ef4444; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold;')
                 aria_button('ADD REFLECTION', 'Save', on_click=save_refl).style('background-color: #0d9488; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold;')
     
-    with ui.dialog() as credits_dialog, ui.card().classes('w-fit max-w-2xl p-6 bg-white text-slate-900'):
+    with ui.dialog() as credits_dialog, ui.card().classes('w-fit max-w-2xl p-6 bg-white text-slate-900').props('role=dialog aria-modal=true aria-label="Credits dialog"'):
         with ui.row().classes('w-full justify-between items-center border-b border-slate-200 pb-3 mb-3'):
             ui.label('🏆 Credits').classes('text-2xl font-bold text-purple-700').props('role=heading aria-level=2')
             aria_button('✕', 'Close credits', on_click=credits_dialog.close).classes("!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg")
@@ -1706,7 +1791,7 @@ def main_layout(title: str):
                 ui.link('• NIST Atomic Spectra Database', 'https://physics.nist.gov/PhysRefData/ASD/lines_form.html', new_tab=True).classes('text-blue-600 hover:underline')
 
       
-    with ui.dialog() as kahoot_dialog, ui.card().classes('p-6 w-full max-w-[500px] text-center'):
+    with ui.dialog() as kahoot_dialog, ui.card().classes('p-6 w-full max-w-[500px] text-center').props('role=dialog aria-modal=true aria-label="Kahoot quiz instructions"'):
         ui.label('🏆 Final Challenge: Quiz!').classes('text-2xl font-bold mb-4 text-purple-600')
         
         with ui.column().classes('text-left w-full gap-2 mb-6'):
@@ -1872,7 +1957,7 @@ def main_layout(title: str):
         #aria_button('🧪Dark Matter Module', 'Open Dark matter physics', on_click=open_activities).classes(mat_btn_style).props('align="left"')
         #aria_button(' 🧪DM Slides', 'Open Dark Matter Slides',                on_click=DM_slides       ).classes(mat_btn_style).props('align="left"')
                                 
-    with ui.dialog() as intro, ui.card().classes('p-6 w-fit max-w-4xl bg-white text-slate-900 text-lg'):
+    with ui.dialog() as intro, ui.card().classes('p-6 w-fit max-w-4xl bg-white text-slate-900 text-lg').props('role=dialog aria-modal=true aria-label="General instructions"'):
         with ui.row().classes('w-full justify-between items-center border-b border-slate-200 pb-3 mb-3'):
             ui.label('Welcome to Cosmo-Edu-Lab!').classes('text-2xl font-extrabold text-blue-700').props('role=heading aria-level=2')
             aria_button('✕', 'Close general instructions', on_click=intro.close).classes("!bg-orange-500 hover:!bg-orange-600 text-white font-bold px-3 py-1 rounded-lg")
@@ -2124,4 +2209,4 @@ def main_layout(title: str):
             else:
                 aria_button('Login', "Login", on_click=safe_click(lambda: aria_navigate('/login', 'Login'))).props('icon=login flat round ')
 
-    global_notification_area = ui.row().classes('w-full min-h-[70px] justify-center items-start z-50 pt-2')
+    global_notification_area = ui.row().classes('w-full min-h-[70px] justify-center items-start z-50 pt-2').props('id="main-content" role="main" tabindex="-1"')

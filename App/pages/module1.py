@@ -390,6 +390,7 @@ def create_page():
         initial_tab = app.storage.user[tab_key]
 
         with ui.tabs(value=initial_tab).classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
+            tabs.on_value_change(lambda e: log_research_event('tab_change', 'module1', str(e.value)))
             ui.tab('intro', label='Structures of the Universe').props('aria-label="Structures of the Universe"')
             ui.tab('discovery', label='Discoveries Timeline').props('aria-label="Discoveries Timeline"')
             ui.tab('universe', label='Universe Evolution').props('aria-label="Universe Evolution"')
@@ -406,7 +407,7 @@ def create_page():
                 
                 with ui.column().classes('w-full h-full bg-white flex flex-col'):
                    
-                    with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="title-dialog"'):
+                    with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                         ui.label('Scientific Information').classes('text-xl font-bold').props('id="title-dialog" role=heading aria-level=2 tabindex=0')
                         aria_button('Close', 'close', on_click=scientific_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                     
@@ -781,7 +782,7 @@ def create_page():
             current_sim_image = {'path': 'images/NGC1232_spiral.jpg'}
             with container:
                 page_banner("Discover how modern technology and sky surveys allow us to observe the deep universe and map the structure of the cosmos.")
-                with ui.dialog() as instruction_d , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-label=Instructions'):
+                with ui.dialog() as instruction_d , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-modal=true aria-label="Instructions"'):
                     html_info_box(r"""
     <h2 class="text-2xl font-bold mb-4">Observational methods and instruments instructions</h2>
     <ol class="list-decimal list-inside space-y-2"> 
@@ -811,7 +812,7 @@ def create_page():
                     aria_button("Close", "close popup", on_click=lambda:instruction_d.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                     
                
-                with ui.dialog() as curiosity_d, ui.card().classes("p-6 w-full max-w-[600px]").props('role=dialog aria-label=Curiosity'):
+                with ui.dialog() as curiosity_d, ui.card().classes("p-6 w-full max-w-[600px]").props('role=dialog aria-modal=true aria-label="Curiosity"'):
                     html_info_box(r"""
                 <h2 class="text-2xl font-bold mb-4 text-purple-800">💡 Did you know?</h2>
                 <p class="text-gray-700 leading-relaxed mb-4">
@@ -901,7 +902,7 @@ def create_page():
                                 options={10: 'Dark Mountain Sky (Low Noise)', 100: 'Suburban Sky', 500: 'City Center (High Noise)'}, 
                                 value=100
                             ).classes('w-full bg-slate-800 text-white border border-gray-600 rounded shadow-sm')\
-                            .props('outlined behavior="menu" dark label-color="white"')
+                            .props('outlined behavior="menu" dark label-color="white" aria-label="Select observation setting"')
 
                         with ui.column().classes('w-full gap-2'):
                             ui.label("CCD Visualization Mode").classes('font-bold text-white text-lg')
@@ -912,7 +913,7 @@ def create_page():
                                     'viridis': 'Viridis Map (Science Standard)'
                                 }, 
                                 value='gray' 
-                            ).classes('w-full bg-slate-800 text-white border border-gray-600 rounded shadow-sm').props('outlined behavior="menu" dark label-color="white"')
+                            ).classes('w-full bg-slate-800 text-white border border-gray-600 rounded shadow-sm').props('outlined behavior="menu" dark label-color="white" aria-label="Select observation setting"')
                     
                  
                     with ui.column().classes('w-full md:w-1/2 flex flex-col items-center gap-1'):
@@ -997,7 +998,13 @@ def create_page():
                             status_text = f"{gal_name} ({gal_morph}) — Excellent visibility! Fine details are clearly resolved."
                             
                         visibility_status.set_text(status_text)
-                        
+                        update_live_state('instrument', {
+                            'object': gal_name,
+                            'diameter_m': D,
+                            'exposure_s': t,
+                            'sky_background': bg_level,
+                            'snr': round(float(snr), 1),
+                        })
                         with plot_container:
                             with ui.pyplot(figsize=(8, 6), facecolor='none').classes('w-full max-w-[800px] mx-auto') as plot_element:
                                 fig = plot_element.fig
@@ -1131,7 +1138,7 @@ def create_page():
                 with ui.column().classes('w-full h-full bg-white flex flex-col'):
                     
                    
-                    with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="ext-units-title"'):
+                    with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                         ui.label('Resources & Cosmic Scales').classes('text-xl font-bold').props('id="ext-units-title" role=heading aria-level=2 tabindex=0')
                         aria_button('Close', 'close', on_click=ext_units_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                    
@@ -1281,7 +1288,7 @@ def create_page():
             with container:
 
                 page_banner("Embark on a journey through time and space to understand the scales and fundamental structures of the universe.")
-                with ui.dialog() as units_curiosity_d, ui.card().classes("p-6 w-full max-w-[600px]").props('role=dialog aria-label=Curiosity'):
+                with ui.dialog() as units_curiosity_d, ui.card().classes("p-6 w-full max-w-[600px]").props('role=dialog aria-modal=true aria-label="Curiosity"'):
                     html_info_box(r"""
                 <h2 class="text-2xl font-bold mb-4 text-purple-800">💡 Did you know?</h2>
                 <p class="text-gray-700 leading-relaxed mb-4">
@@ -1615,6 +1622,7 @@ def create_page():
                            
                             if score == tot_items:
                                 accessible_notify(f"✅ Mission Complete! Perfect score: {score}/{tot_items}", type_='success')
+                                
                             elif score > 0 and errors == 0:
                                 accessible_notify(f"Good start! Correct: {score}. Keep classifying the rest.", type_='info')
                             elif errors > 0:
@@ -2479,7 +2487,7 @@ def create_page():
             with ui.dialog() as comp_particles_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="main-title"'):
                 
                 with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
-                    with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="main-title"'):
+                    with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                         ui.label('Particles & Cosmology').classes('text-xl font-bold').props('id="main-title" role=heading aria-level=2 tabindex=0')
                         aria_button('Close', 'close', on_click=comp_particles_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
 
@@ -2673,7 +2681,7 @@ def create_page():
             container.classes('w-full flex flex-col items-center justify-center text-center mx-auto gap-6')
             with container:
                 page_banner("Dive into the subatomic world to identify the fundamental particles and physical forces that weave the composition of the universe.")
-                with ui.dialog() as instru , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-label=Instructions'):
+                with ui.dialog() as instru , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-modal=true aria-label="Instructions"'):
                     html_info_box(r"""
 <div style="font-family: sans-serif; line-height: 1.6;">
     
@@ -3169,11 +3177,11 @@ def create_page():
                 text
             )
         def show_event_dialog(event):
-            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-labelledby=event_title'):
+            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-label="Astronomical discovery details"'):
                 ui.label(f"**{event['year']} – {event['title']}**").classes('text-sm text-center w-40 text-white').props('tabindex=0 role=heading aria-level=3')
                 aria_image(f"/discovery_images/{event['image']}", f"Image of {event['title']}").classes('w-full rounded-lg shadow')
                 formatted_desc = format_desc_with_new_tab(event['desc'])
-                info_box(formatted_desc).props('tabindex=0 role=document aria-label=Event description')
+                info_box(formatted_desc).props('tabindex=0 role=document aria-label="Event description"')
                 aria_button('Close','close button', on_click=dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
             dialog.open()
         def start_history_quiz():
@@ -3229,6 +3237,7 @@ def create_page():
                         restart_btn.set_visibility(True)
                         q_timer.deactivate()
                         ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='emoji_events')
+                        log_research_event('quiz_complete', 'module1', 'discovery', 'History Quiz', {'score': q_state['score'], 'time_s': q_state['time']})
                 def restart_quiz():
                     q_state['questions'] = init_quiz()
                     q_state['idx'] = 0
@@ -3269,7 +3278,7 @@ def create_page():
         def astronomy_timeline(container):
             container.classes('w-full flex flex-col items-center justify-center text-center mx-auto gap-6')
             with container:
-                with ui.dialog() as introd, ui.card().classes('p-4 w-full text-lg max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-labelledby=intro_title'):
+                with ui.dialog() as introd, ui.card().classes('p-4 w-full text-lg max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Timeline instructions"'):
                     html_info_box(r"""
 <div style="font-family: sans-serif; line-height: 1.6;">
     
@@ -3314,7 +3323,7 @@ def create_page():
                     selected_events = DISCOVERY_EVENTS[era_name]
                     
                  
-                    with ui.dialog() as timeline_dialog, ui.card().style('width: fit-content; max-width: 98vw;').classes('p-6 flex flex-col items-center bg-slate-50 overflow-hidden shadow-none').props('role=dialog aria-modal=true aria-labelledby=timeline_title'):
+                    with ui.dialog() as timeline_dialog, ui.card().style('width: fit-content; max-width: 98vw;').classes('p-6 flex flex-col items-center bg-slate-50 overflow-hidden shadow-none').props('role=dialog aria-modal=true aria-label="Era timeline dialog"'):
                         
                         
                         aria_button('X', 'Close timeline', on_click=timeline_dialog.close).classes("absolute top-4 right-4 !bg-orange-500 hover:!bg-orange-700 text-white font-bold py-1 px-3 rounded z-50")
@@ -3482,7 +3491,7 @@ def create_page():
             
 
             
-            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-labelledby=epoch_title'):
+            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-label="Cosmological epoch details"'):
                 ui.label(f"**{epoch['name']} (z={epoch['z_ref']:.2e})**").classes('text-sm text-center text-white').props('tabindex=0 role=heading aria-level=3')
                 time_sec = z_to_time_seconds(z)
                 if not math.isnan(time_sec):
@@ -3492,7 +3501,7 @@ def create_page():
 
                 aria_image(f"/cosmic_epochs/{epoch['image']}", f"Image of {epoch['name']} epoch").classes('w-full rounded-lg shadow')
                 formatted_desc = format_desc_with_new_tab(epoch['desc'])
-                info_box(formatted_desc).props('tabindex=0 aria-label=Epoch description')
+                info_box(formatted_desc).props('tabindex=0 aria-label="Epoch description"')
                 aria_button('Close','close button', on_click=dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
             dialog.open()
         
@@ -3548,7 +3557,7 @@ def create_page():
                         restart_btn.set_visibility(True)
                         q_timer.deactivate()
                         ui.notify('End Game! You completed the quiz.', color='positive', position='center', timeout=7000, close_button='✕', progress=True, icon='emoji_events')
-
+                        log_research_event('quiz_complete', 'module1', 'universe', 'Cosmic Quiz', {'score': q_state['score'], 'time_s': q_state['time']})
                 def restart_quiz():
                     q_state['questions'] = init_quiz()
                     q_state['idx'] = 0
@@ -3599,7 +3608,7 @@ def create_page():
                     return '!bg-green-600 hover:!bg-green-800'
                 return '!bg-blue-600 hover:!bg-blue-800'
             with container:
-                with ui.dialog() as introc, ui.card().classes('p-4 w-full text-lg max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-labelledby:intro_title'):
+                with ui.dialog() as introc, ui.card().classes('p-4 w-full text-lg max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Cosmological timeline instructions"'):
                     html_info_box(r"""
 <div style="font-family: sans-serif; line-height: 1.6;">
     
@@ -3659,7 +3668,7 @@ def create_page():
                     selected_epochs = EPOCHS_EXTENDED.get(era_name, [])
                     
                    
-                    with ui.dialog() as timeline_dialog2, ui.card().style('width: fit-content; max-width: 98vw;').classes('p-6 flex flex-col items-center bg-gray-900 overflow-hidden shadow-none').props('role=dialog aria-modal=true aria-labelledby=timeline_title'):
+                    with ui.dialog() as timeline_dialog2, ui.card().style('width: fit-content; max-width: 98vw;').classes('p-6 flex flex-col items-center bg-gray-900 overflow-hidden shadow-none').props('role=dialog aria-modal=true aria-label="Era timeline dialog"'):
                         
                      
                         aria_button('X', 'Close timeline', on_click=timeline_dialog2.close).classes("absolute top-4 right-4 !bg-orange-500 hover:!bg-orange-700 text-white font-bold py-1 px-3 rounded z-50")
@@ -4122,16 +4131,16 @@ namelength=-1,
 
         def show_star_dialog(df, i):
             row = df.iloc[i]
-            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-labelledby=star_title'):
-                ui.label(f"Star: {row['source_id']}").classes('text-sm text-center').props('tabindex=0 aria-label=Star ID')
-                ui.label(f"RA: {row['ra']:.5f}, DEC: {row['dec']:.5f}").props('tabindex=0 aria-label=Star coordinates')
+            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-label="Star details dialog"'):
+                ui.label(f"Star: {row['source_id']}").classes('text-sm text-center').props('tabindex=0 aria-label="Star ID"')
+                ui.label(f"RA: {row['ra']:.5f}, DEC: {row['dec']:.5f}").props('tabindex=0 aria-label="Star coordinates"')
                 #aria_image(row['image_url'], f"Image of star {row['source_id']}").classes('w-full rounded shadow')
             
                 info_box(
                     f"**Phase:** {row['stellar_phase']}  \n"
                     f"**Bp−Rp:** {row['bp_rp']:.3f}  \n"
                     f"**Absolute G Magnitude:** {row['abs_mag']:.2f}"
-                ).props('tabindex=0 aria-label=Star details')
+                ).props('tabindex=0 aria-label="Star details"')
                 aria_button("Close",'Close dialog', on_click=dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
             dialog.open()
             
@@ -4234,7 +4243,7 @@ namelength=-1,
             with container:
                 page_banner("Analyze the life cycle of stars using the Hertzsprung-Russell diagram to understand stellar evolution and classification.")
                 
-                with ui.dialog() as cur_intro, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-labelledby=curiosities_title'):
+                with ui.dialog() as cur_intro, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-label="Stellar curiosities"'):
                     html_info_box(r"""
                     <h3>Stars vs. Sand</h3>
                     <p>Did you know that there are more stars in the observable Universe than there are grains of sand on all the beaches on Earth?</p>
@@ -4250,7 +4259,7 @@ namelength=-1,
                     reference_box("**Source:** [Wikipedia](https://en.wikipedia.org/wiki/BPM_37093)")
                     aria_button("Close", "close", on_click=lambda:cur_intro.close()).classes("!bg-orange-500 text-white font-bold py-2 px-4 rounded")
 
-                with ui.dialog() as introd, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-labelledby=introd_title'):
+                with ui.dialog() as introd, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-label="Stellar activity instructions"'):
                     html_info_box(r"""
                     <div style="font-family: sans-serif; line-height: 1.6;">
                         
@@ -4407,7 +4416,7 @@ namelength=-1,
                     with ui.dialog() as comp_stellar_dialog, ui.card().classes('p-0 w-full min-w-[1200px] max-w-[95vw] h-[90vh] overflow-hidden').props('role=dialog aria-modal="true" aria-labelledby="stellar-title"'):
                         
                         with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
-                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="stellar-title"'):
+                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                 ui.label('Stellar Evolution').classes('text-xl font-bold').props('id="stellar-title" role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=comp_stellar_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
 
@@ -4546,7 +4555,11 @@ namelength=-1,
 
                         current_phase_id = game_state['path'][game_state['step'] - 1]
                         current_phase_name = node_names[current_phase_id]
-
+                        update_live_state('stars', {
+                            'object': f"Star ({game_state['mass']} M_sun)",
+                            'current_phase': current_phase_name,
+                            'score': game_state['score'],
+                        })
                         ui.label(f"Your Mass: {game_state['mass']} M☉").classes("text-3xl text-orange-400 font-bold text-center mb-3 bg-slate-800 px-8 py-3 rounded-lg border-2 border-orange-500 shadow-lg")
 
                         # Catena evolutiva sbloccata passo dopo passo
@@ -4583,6 +4596,7 @@ namelength=-1,
                                 if game_state['step'] >= len(game_state['path']):
                                     game_state['running'] = False
                                     accessible_notify("End Game!", color="purple", position="center", icon="emoji_events")
+                                    log_research_event('game_complete', 'module1', 'stars', f"{game_state['mass']} M_sun", {'score': game_state['score'], 'time_s': game_state['time']})
                             else:
                                 game_state['score'] -= 0.25
                                 lbl_score.set_text(f"Score: {game_state['score']}")
@@ -4637,7 +4651,7 @@ namelength=-1,
                         with ui.column().classes('w-full h-full bg-white'):
                             
                             # Header
-                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="cosmic-title"'):
+                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                 ui.label('Our Cosmic Neighborhood').classes('text-xl font-bold').props('id="cosmic-title" role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=cosmic_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                             
@@ -4815,16 +4829,23 @@ namelength=-1,
                             
                             earth_state['attempts'] += 1
                             earth_attempts_lbl.set_text(f"Attempts: {earth_state['attempts']}")
+                            update_live_state('milky_way', {
+                                'object': 'Milky Way Map',
+                                'last_click_kpc': round(float(r_kpc), 1),
+                                'last_status': status,
+                                'attempts': earth_state['attempts'],
+                            })
                             border_cls = 'border-green-400 text-green-300' if '✅' in status else ('border-yellow-400 text-yellow-200' if '⚠️' in status else ('border-red-400 text-red-200' if '🔥' in status else 'border-blue-400 text-blue-200'))
                             feedback_label.set_text(f"{status} ({r_kpc:.1f} kpc)")
                             feedback_label.classes(replace=f'absolute top-4 left-4 z-10 bg-black/85 px-4 py-2 rounded font-mono text-base border-l-4 {border_cls}')
                             if '✅' in status:
                                 e_rank = '🥇 Master Navigator' if earth_state['attempts'] <= 2 else ('🥈 Galactic Explorer' if earth_state['attempts'] <= 5 else '🥉 Space Traveler')
                                 earth_rank_lbl.set_text(f"Mission Complete! {e_rank}")
+                                log_research_event('game_complete', 'module1', 'milky_way', 'AstroEarth', {'attempts': earth_state['attempts'], 'r_kpc': round(float(r_kpc), 2)})
                             interactive_img.content = svg_content
                             accessible_notify(msg, type='positive' if "✅" in status else 'warning')
 
-                        interactive_img = ui.interactive_image(src_img, on_mouse=on_click, cross=True).classes('w-full h-full object-contain')
+                        interactive_img = ui.interactive_image(src_img, on_mouse=on_click, cross=True).classes('w-full h-full object-contain').props('role=img aria-label="Interactive Milky Way map. Use the Accessibility Mode quiz below for keyboard navigation."')
 
               
                 acc_solar = ui.expansion('Accessibility Mode: Locate Solar System Quiz', icon='accessible').classes('w-full max-w-[1000px] mx-auto mt-2 mb-12 bg-slate-800 text-white rounded-lg border border-slate-600').props('id="acc_solar" aria-label="Keyboard accessible alternative for finding the solar system"')
@@ -4855,8 +4876,8 @@ namelength=-1,
 #panel galaxy
 
         def show_galaxy_dialog(df, i):
-            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-labelledby=galaxy_title'):
-                ui.label(f"{df.loc[i,'galaxy_name']}").classes('text-sm text-center').props('tabindex=0 aria-label=Galaxy name')
+            with ui.dialog() as dialog, ui.card().classes('w-96').props('role=dialog aria-modal=true aria-label="Galaxy details dialog"'):
+                ui.label(f"{df.loc[i,'galaxy_name']}").classes('text-sm text-center').props('tabindex=0 aria-label="Galaxy name"')
                 aria_image(df.loc[i,'image_url'], f"Image of galaxy {df.loc[i,'galaxy_name']}").classes('w-full rounded shadow')
                 info_box(
                     f"""
@@ -4870,7 +4891,7 @@ namelength=-1,
                     **DEC:** {df.loc[i,'dec_deg']}
                     
                     """
-                ).props('tabindex=0 aria-label=Galaxy details including SpecObj ID, Redshift, Distance, and Class')
+                ).props('tabindex=0 aria-label="Galaxy details including SpecObj ID, Redshift, Distance, and Class"')
                 aria_button('Close','close button', on_click=dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
             dialog.open()
 
@@ -4899,7 +4920,7 @@ namelength=-1,
                         
                     
                         aria_image(galaxy['file'], galaxy['title']).classes('rounded-md')
-                        ui.label(galaxy['title']).classes('text-lg font-bold').props('tabindex=0 aria-label=Galaxy title')
+                        ui.label(galaxy['title']).classes('text-lg font-bold').props('tabindex=0 aria-label="Galaxy title"')
                         
         def galaxy_map( csv_path: str,on_galaxy_select=None,sample_size=100):
                     
@@ -4970,14 +4991,14 @@ namelength=-1,
 
 
             
-            #ui.label("Selext a galaxy:").classes('text-lg mt-4').props('tabindex=0 aria-label=Select a galaxy instruction')
+            #ui.label("Selext a galaxy:").classes('text-lg mt-4').props('tabindex=0 aria-label="Select a galaxy instruction"')
 
             options = [
                 (f"{row['specobj_id']} ", i)
                 for i, row in df.iterrows()
             ]
 
-            #selected = ui.select(            options=options,                label='Galaxy ID',                with_input=True            ).classes('w-80').props('aria-label=Galaxy selection dropdown')
+            #selected = ui.select(            options=options,                label='Galaxy ID',                with_input=True            ).classes('w-80').props('aria-label="Galaxy selection dropdown"')
 
             def on_select(e):
                 data = e.args
@@ -5002,7 +5023,7 @@ namelength=-1,
           
             #gal_name = row['galaxy_name'] if row['galaxy_name'] != 'Unknown' else ''
 
-            with ui.dialog() as dialog, ui.card().classes('w-96 p-0 overflow-hidden').props('role=dialog aria-modal=true aria-labelledby=galaxy_title'):
+            with ui.dialog() as dialog, ui.card().classes('w-96 p-0 overflow-hidden').props('role=dialog aria-modal=true aria-label="Galaxy details dialog"'):
                 
                 html_info_box(f"""
                 <div style="font-family: sans-serif; padding: 20px;">
@@ -5210,7 +5231,7 @@ namelength=-1,
                 page_banner("Visualize the large-scale structures of the Universe by mapping galaxies in the space to understand their distribution and morphological classification.")
                   
                             
-                with ui.dialog() as info, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-labelledby=morphology_info_title'):
+                with ui.dialog() as info, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Galaxy morphology instructions"'):
                     html_info_box(r"""
                     <div style="font-family: sans-serif; line-height: 1.6;">
                         
@@ -5318,7 +5339,7 @@ namelength=-1,
                     aria_button('Close', 'close button', on_click=lambda: info.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded mt-4")
               
                                 
-                with ui.dialog() as cur_gal, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-labelledby=cur_gal_title'):
+                with ui.dialog() as cur_gal, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Galaxy curiosity"'):
                     html_info_box(r"""
                     <h3>The "Green Valley"</h3>
                     <p>Galaxies usually fall into two color categories: the <b>"Red Sequence"</b> (old, dead elliptical galaxies) and the <b>"Blue Cloud"</b> (active, star-forming spiral galaxies).</p>
@@ -5366,7 +5387,7 @@ namelength=-1,
                         with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                             
                             
-                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="galaxy-title"'):
+                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                 ui.label('Galaxy Morphology & Classification').classes('text-xl font-bold').props('id="galaxy-title" role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=comp_galaxy_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                             
@@ -5549,7 +5570,7 @@ namelength=-1,
                                 with ui.tab_panel(t_morpho_gif).classes('flex flex-col items-center justify-center'):
                                     ui.label("Galaxy Morphology Evolution").classes("text-2xl font-bold mb-4 text-slate-800")
                                     render_morpho_gif()
-                                    info_box('Dataset: RA (right ascension), DEC (declination), z (redshift), z_error, subclass').props('tabindex=0 role=document aria-label=Galaxy data')
+                                    info_box('Dataset: RA (right ascension), DEC (declination), z (redshift), z_error, subclass').props('tabindex=0 role=document aria-label="Galaxy data"')
                                     reference_box(""" **Dataset reference**: [SDSS DR16](https://www.sdss.org/dr16/), [SDSS](https://cdsarc.cds.unistra.fr/ftp/J/A+A/648/A122/), VizieR Online Data Catalog: SDSS galaxies morphological classification (Vavilova+, 2021)""")
 
 
@@ -5707,6 +5728,7 @@ namelength=-1,
                                 if len(mem_state['matched']) == len(mem_state['cards']) and len(mem_state['cards']) > 0:
                                     mem_state['running'] = False
                                     ui.notify("End Game! 🌌", color='positive', position='center', timeout=0, close_button='✕')
+                                    log_research_event('game_complete', 'module1', 'galaxy', 'AstroMemory', {'score': mem_state['score'], 'time_s': mem_state['time'], 'fails': mem_state['failed_attempts']})
 
                                 render_memory_board.refresh()
 

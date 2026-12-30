@@ -65,7 +65,25 @@ from layout import *
 from core import *
 def create_page():
     @ui.page('/module4')
-    def module4():
+    def module4(tab: str = None):
+        if are_advanced_modules_locked():
+            main_layout("Module Under Development")
+            with ui.card().classes('mx-auto mt-16 p-8 bg-slate-900/90 text-white border border-amber-400/50 rounded-2xl text-center max-w-lg gap-4').props('role=alert'):
+                ui.label('🔒 Module under development').classes('text-2xl font-bold text-amber-300')
+                ui.label('This module is currently locked.').classes('text-base text-slate-200')
+                aria_button('Back to Home', 'Return to main menu', on_click=lambda: ui.navigate.to('/main')).classes('!bg-blue-600 hover:!bg-blue-700 text-white font-bold mx-auto')
+            return
+        ui.run_javascript("""
+    if (window.Quasar && window.Quasar.Notify) {
+        window.Quasar.Notify.setDefaults({
+            timeout: 7000,
+            position: 'center',
+            progress: true,
+            closeBtn: '✕'
+        });
+    }
+""")
+
         
 #load custom CSS styles
         ui.add_head_html('''
@@ -266,6 +284,58 @@ def create_page():
     }
     
 
+    .plot-card-3d {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 4px;
+        gap: 0 !important;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        border-bottom: 4px solid #cbd5e1;
+        box-shadow:
+            0 14px 28px -6px rgba(0, 0, 0, 0.55),
+            0 6px 12px -4px rgba(0, 0, 0, 0.35),
+            0 0 18px rgba(59, 130, 246, 0.20),
+            inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .plot-card-3d:hover {
+        transform: translateY(-4px);
+        box-shadow:
+            0 20px 34px -6px rgba(0, 0, 0, 0.65),
+            0 8px 16px -4px rgba(0, 0, 0, 0.40),
+            0 0 24px rgba(59, 130, 246, 0.32),
+            inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+    .plot-card-3d > div { width: 100%; }
+    .plot-card-3d img,
+    .plot-card-3d > svg,
+    .plot-card-3d > div:not(.plot-container) > svg {
+        width: 100% !important;
+        height: auto !important;
+        display: block;
+        border-radius: 12px;
+    }
+    .dm-slider-gradient .q-slider__track {
+        height: 8px !important;
+        border-radius: 9999px !important;
+        background: linear-gradient(90deg, #ef4444 0%, #f59e0b 28%, #22c55e 55%, #3b82f6 80%, #8b5cf6 100%) !important;
+        opacity: 0.95 !important;
+    }
+    .dm-slider-gradient .q-slider__selection { background: transparent !important; }
+    .dm-slider-gradient .q-slider__thumb {
+        color: #ffffff !important;
+        filter: drop-shadow(0 0 6px rgba(59, 130, 246, 0.85));
+    }
+    .dm-slider-gradient .q-slider__pin-value-marker-text,
+    .dm-slider-gradient .q-slider__text {
+        color: #0f172a !important;
+        font-weight: 700 !important;
+    }
+    mjx-container:not([display="true"]) { display: inline !important; margin: 0 !important; }
+    mjx-container:not([display="true"]) > svg { display: inline !important; }
+    mjx-container[display="true"] { display: block !important; text-align: center !important; margin: 12px 0 !important; }
+    mjx-container[display="true"] > svg { display: inline-block !important; }
     </style>
     """)
     
@@ -477,12 +547,53 @@ def create_page():
             return df
         
     
+        def set_clean_style():
+            plt.style.use('default')
+            plt.rcParams.update({
+                'figure.facecolor': 'white',
+                'axes.facecolor': '#f8fafc',
+                'axes.spines.top': False,
+                'axes.spines.right': False,
+                'axes.edgecolor': '#475569',
+                'axes.linewidth': 1.2,
+                'axes.labelcolor': '#1e293b',
+                'axes.titlecolor': '#0f172a',
+                'axes.titlesize': 15,
+                'axes.labelsize': 13,
+                'xtick.color': '#334155',
+                'ytick.color': '#334155',
+                'xtick.labelsize': 12,
+                'ytick.labelsize': 12,
+                'axes.grid': True,
+                'grid.color': '#cbd5e1',
+                'grid.linestyle': '--',
+                'grid.alpha': 0.55,
+                'legend.fancybox': True,
+                'legend.frameon': True,
+                'legend.facecolor': 'white',
+                'legend.edgecolor': '#cbd5e1',
+                'legend.framealpha': 0.94,
+                'legend.borderpad': 0.5,
+                'legend.fontsize': 11.5,
+                'font.size': 13,
+                'lines.linewidth': 2.6,
+                'figure.autolayout': False,
+            })
+
+        set_clean_style()
+
         main_layout("Redshift & Universe Expansion")
      
         tab_key = 'module4_selected'
-        if tab_key not in app.storage.user:
+        valid_tabs = {'redshift', 'hubble', 'cmb'}
+        if tab in valid_tabs:
+            app.storage.user[tab_key] = tab
+        elif tab_key not in app.storage.user or app.storage.user[tab_key] not in valid_tabs:
             app.storage.user[tab_key] = 'redshift'
-        with ui.tabs().classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
+        initial_tab = app.storage.user[tab_key]
+
+        with ui.tabs(value=initial_tab).classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
+            tabs.on_value_change(lambda e: log_research_event('tab_change', 'module4', str(e.value)))
             ui.tab('redshift', label='Cosmological Redshift').props('aria-label="Activity 1: Cosmological Redshift"')
             ui.tab('hubble', label='Hubble law').props('aria-label="Activity 2: Hubble law"')
             ui.tab('cmb', label='CMB & Dark Energy ').props('aria-label="Activity 3: Cosmic Microwave Background"')
@@ -500,12 +611,10 @@ def create_page():
         
             
             with container:
-                ui.label(
-    "Investigate how the stretching of light waves reveals the motion of celestial objects and the expansion of space itself."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                page_banner("Investigate how the stretching of light waves reveals the motion of celestial objects and the expansion of space itself.")
                 
                 
-                with ui.dialog() as info_red, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props("id=redshift-info role=document aria-live=polite"):
+                with ui.dialog() as info_red, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('role=dialog aria-modal=true aria-label="Redshift instructions"'):
                     html_info_box(r"""
     <h3>Galaxy Spectra Exploration</h3>
     <p>Explore how galaxy spectra reveal the cosmic redshift by analyzing emission lines and calculating recession velocities.</p>
@@ -547,7 +656,7 @@ def create_page():
     </ol>
 """).props("id=redshift-info-content role=document aria-live=polite")
                     aria_button("close","close",on_click=lambda: info_red.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
-                with ui.dialog() as cur_red, ui.card().classes('p-4 w-full max-w-[600px]').props("id=redshift-curiosity role=document aria-live=polite"):
+                with ui.dialog() as cur_red, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-label="Blueshift curiosity"'):
                     html_info_box(r"""
                     <h3>Not Everything is Moving Away!</h3>
                     <p>While most galaxies are redshifting away from us due to cosmic expansion, our neighbor, the <b>Andromeda Galaxy (M31)</b>, shows a <b>Blueshift</b>.</p>
@@ -558,10 +667,10 @@ def create_page():
 
                 
                 def open_info_dialog_redshift():
-                    with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true'):
+                    with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true aria-label="Scientific Info dialog"'):
                         with ui.column().classes('w-full h-full bg-white flex flex-col'):
                             with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
-                                ui.label('Redshift Info').classes('text-xl font-bold')
+                                ui.label('Redshift Info').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=d.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                             with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
                                 t_dataset = ui.tab('Dataset')
@@ -626,19 +735,19 @@ def create_page():
         <p style="text-align:center; font-size: 0.9em; margin-top: 5px;"><i>Source: NIST Atomic Spectra Database</i></p>
                                     """)
                     d.open()
-                with ui.row().classes("w-full items-center justify-center"):
+                with ui.row().classes("w-full items-center justify-center gap-4 mt-2 flex-wrap"):
                     csv_files = sorted([f for f in os.listdir(spectra_csv_dir) if f.lower().endswith(".csv")])
                     default_file = csv_files[0] if csv_files else None
                     if not csv_files:
                         ui.label("No CSV spectra found in folder: " + spectra_csv_dir).classes("text-red-600")
 
                 
-                    file_select = ui.select(csv_files, label="Choose spectrum CSV",value=default_file).classes("w-80").props('aria-describedby=tabs_desc aria-label="choose spectrum file"')
+                    file_select = uniform_selector("Select Spectrum:", options=csv_files, value=default_file, aria_label="Choose galaxy spectrum CSV file", width_cls="w-64", inline=True)
                     
                     plot_btn = aria_button("Plot Spectrum", "plot galaxy spectrum").classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
                     
                     aria_button("Instructions", "Instruction", on_click=lambda: [info_red.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button("Info", "Info", on_click=lambda: [open_info_dialog_redshift(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Scientific Info", "Open Redshift Scientific Information", on_click=lambda: [open_info_dialog_redshift(),ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
                     aria_button("Curiosity", "Open curiosity", on_click=cur_red.open).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded shadow-md")
             
                     known_lines = {
@@ -749,7 +858,7 @@ def create_page():
 
                         with spec_plot_container:
                             plt.close()
-                            with ui.pyplot(figsize=(15, 5)):
+                            with ui.pyplot(figsize=(15, 5)).classes('w-full'):
                                 plt.plot(wl, flux, lw=1, color="blue", label="Flux")
                                 for m in measured:
                                     λ = m["lambda_obs"]
@@ -764,7 +873,7 @@ def create_page():
                                 plt.tight_layout()
                                 aria_chart_label("Galaxy spectrum plot with flux vs wavelength and marked spectral lines")
 
-                            with ui.pyplot(figsize=(15, 0.3)):
+                            with ui.pyplot(figsize=(15, 0.3)).classes('w-full'):
                                 xmin, xmax = wl.min(), wl.max()
                                 ncols = 400
                                 xs = np.linspace(xmin, xmax, ncols)
@@ -793,6 +902,8 @@ def create_page():
 
                                 plt.imshow(grad, aspect='auto', extent=(xmin, xmax, 0, 1))
                                 plt.axis('off')
+                        update_live_state('redshift', {'object': str(file_select.value), 'z_true': round(float(z_global), 5) if z_global is not None else None})
+                        log_research_event('select_object', 'module4', 'redshift', str(file_select.value))
 
                     
 
@@ -846,7 +957,7 @@ def create_page():
                         ).classes("w-full")
 
                         with ui.row().classes(" items-center gap-3"):
-                            selected_line = ui.select([r["line"] for r in student_rows], label="Select line").classes("w-44")
+                            selected_line = ui.select([r["line"] for r in student_rows], label="Select line").classes("w-44").props('aria-label="Select spectral line"')
                             z_input = aria_input(label="Enter redshift z", aria_label="Enter redshift z", placeholder="e.g. 0.02").classes("w-32")
                             update_z_btn = aria_button("Add z value", "add z redshift value").classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
                             check_btn = aria_button("Check table results", "check table results").classes("!bg-red-600 hover:!bg-red-800 text-white font-bold py-2 px-4 rounded")
@@ -952,6 +1063,7 @@ def create_page():
                                 v_rel = c_km_s * (((1 + z) ** 2 - 1) / ((1 + z) ** 2 + 1))
                                 vel_table.rows = [{"z": f"{z:.6f}", "v_nr": f"{v_nr:.1f}", "v_rel": f"{v_rel:.1f}"}]
                                 vel_table.update()
+                                log_research_event('compute_velocity', 'module4', 'redshift', f'z={z:.4f}', {'v_nr': round(v_nr, 1), 'v_rel': round(v_rel, 1)})
 
                             calc_vel_btn.on("click", compute_single_velocity)
 
@@ -1001,7 +1113,7 @@ def create_page():
                         aria_button("Close","close",on_click=lambda:velocity.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                     aria_button("Velocity exercise","velocity exercise",on_click=lambda: [velocity.open(), ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
                     
-                    spec_plot_container = ui.column().classes('w-full items-center justify-center')
+                    spec_plot_container = ui.column().classes('w-full max-w-6xl mx-auto items-center justify-center gap-2 mt-3 plot-card-3d')
                     plot_btn.on("click", plot_spectrum)
                     file_select.on("update:model-value", plot_spectrum)
                     if default_file:
@@ -1077,12 +1189,10 @@ def create_page():
         
 
             with container:
-                ui.label(
-    "Use Type Ia Supernovae as 'standard candles' to measure vast cosmological distances and uncover the accelerating expansion of the Universe."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
+                page_banner("Use Type Ia Supernovae as 'standard candles' to measure vast cosmological distances and uncover the accelerating expansion of the Universe.")
                 
                 
-                with ui.dialog() as cur_hub, ui.card().classes('p-4 w-full max-w-[600px]').props('aria-label="curiosity about faster than light recession"'):
+                with ui.dialog() as cur_hub, ui.card().classes('p-4 w-full max-w-[600px]').props('role=dialog aria-modal=true aria-label="Curiosity about faster than light recession"'):
                     html_info_box(r"""
                     <h3>Faster Than Light?</h3>
                     <p>Hubble's Law ($v = H_0 d$) implies that galaxies sufficiently far away are receding from us faster than the speed of light ($c$).</p>
@@ -1093,10 +1203,10 @@ def create_page():
 
                 
                 def open_info_dialog_hubble():
-                    with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true'):
+                    with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1200px] h-[85vh] overflow-hidden').props('role=dialog aria-modal=true aria-label="Scientific Info dialog"'):
                         with ui.column().classes('w-full h-full bg-white flex flex-col'):
                             with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
-                                ui.label('Hubble Law Info').classes('text-xl font-bold')
+                                ui.label('Hubble Law Info').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=d.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                             with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
                                 t_dataset = ui.tab('Dataset')
@@ -1159,8 +1269,8 @@ def create_page():
         </ul>
                                     """)
                     d.open()
-                with ui.dialog() as info_dlg, ui.card().props('aria-modal="true" role="dialog" aria-labelledby="info-title" aria-describedby="info-content"'):
-                    ui.label("Information").classes("text-lg font-semibold text-blue-400").props("id=info-title ole=heading aria-level=2 tabindex=0")
+                with ui.dialog() as info_dlg, ui.card().props('role=dialog aria-modal=true aria-label="Hubble Law activity instructions"'):
+                    ui.label("Information").classes("text-lg font-semibold text-blue-400").props('id="info-title" role=heading aria-level=2 tabindex=0')
     
                     html_info_box(r"""
     
@@ -1211,21 +1321,21 @@ def create_page():
 
    
 
-""").props("id=planck-info-content role=document aria-live=polite aria-describedby=info-content aria-label='Detailed information about redshift, flux, Hubble relation, Lambda CDM luminosity distance, velocities, and activity instructions.'")
+""").props("id=planck-info-content role=document aria-live=polite aria-label='Detailed information about redshift, flux, Hubble relation, Lambda CDM luminosity distance, velocities, and activity instructions.'")
                     aria_button("Close", label="Close", on_click=lambda: info_dlg.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
 
                 
 
                 with ui.row().classes("items-center gap-4 justify-center mt-4"):
                     aria_button("Instructions", "Information", on_click=lambda: [info_dlg.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button("Info", "Info", on_click=lambda: [open_info_dialog_hubble(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Scientific Info", "Open Hubble Law Scientific Information", on_click=lambda: [open_info_dialog_hubble(),ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
                     aria_button("Curiosity", "Open curiosity", on_click=lambda:[cur_hub.open(),ui.run_javascript("MathJax.typesetPromise()")]).classes("!bg-purple-600 hover:!bg-purple-800 text-white font-bold py-2 px-4 rounded shadow-md")
                     H0_box = ui.number(label="H₀ [km/s/Mpc]", format="%.3f").classes("w-44").props('aria-label="Hubble constant H0 in km per second per Megaparsec"')
                 
                     M_B_input = ui.number(label="Absolute Magnitude M_B (SNe Ia)", value=-19.3, format="%.3f").classes("w-52").props('aria-label="Absolute Magnitude of Type Ia Supernovae M sub B"')
                     with ui.column().classes("items-start gap-2"):
-                        ui.label("Compute H₀ from data (linear fit v = H₀·dₗ)").classes("text-sm text-blue-600")
-                        result_label = ui.label("").classes("text-lg font-semibold text-green-600").props("aria-live=polite ")
+                        ui.label("Compute H₀ from data (linear fit v = H₀·dₗ)").classes("text-sm text-cyan-200 font-semibold")
+                        result_label = ui.label("").classes("text-lg font-bold text-emerald-300").props("aria-live=polite")
                         aria_button("Compute H₀", "compute H0",on_click=lambda: compute_H0()).props("color=primary outline").classes(" w-32 !bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded")
                     
                     df_base = get_supernovae_data_cached()
@@ -1245,14 +1355,11 @@ def create_page():
                     state = {'show_vrel': False, 'show_hubble_line': False, 'show_mag_hubble': False,'show_lcdm': False, 'show_noLambda': False}
 
             
-                    plots_row = ui.row().classes("gap-4 mt-4")
+                    plots_row = ui.row().classes("w-full gap-4 mt-4 flex-wrap lg:flex-nowrap")
                     with plots_row:
-                    
-                        vdL_col = ui.column().style("flex: 1")
-                        vz_col = ui.column().style("flex: 1")
-                
-                        #mB_col = ui.column().style("flex: 1")
-                        mu_col = ui.column().style("flex: 1")
+                        vdL_col = ui.column().classes("flex-1 min-w-[320px] plot-card-3d")
+                        vz_col = ui.column().classes("flex-1 min-w-[320px] plot-card-3d")
+                        mu_col = ui.column().classes("flex-1 min-w-[320px] plot-card-3d")
                         
                     with ui.dialog() as tablex,ui.card().props('aria-label="table exercise" role=dialog aria-modal=true'):
                         info_box(" Exercise Table: Fill in missing values applying the correct formulas ")
@@ -1330,7 +1437,7 @@ def create_page():
                                 result.append(row)
 
                         
-                            with ui.dialog() as dlg, ui.card().props('aria-modal="true" role="dialog" aria-labelledby="completed-table-title" aria-describedby="completed-table-content"'):
+                            with ui.dialog() as dlg, ui.card().props('role=dialog aria-modal=true aria-label="Completed supernovae table"'):
                                 ui.label("Completed Table ").classes("text-lg font-semibold")
                                 aria_table(
                                     columns=[{"name":k,"label":k,"field":k} for k in result[0].keys()],
@@ -1373,9 +1480,10 @@ def create_page():
                         H0_est = np.sum(x * y) / np.sum(x**2)
 
                         result_label.set_text(f"Estimated H₀ ≈ {H0_est:.2f} km/s/Mpc")
+                        log_research_event('compute_H0', 'module4', 'hubble', 'Pantheon SNe Ia', {'H0_est': round(float(H0_est), 2), 'M_B': round(float(M_B_input.value), 2)})
                         H0_box.value = round(H0_est, 2)
 
-                        with ui.dialog() as dlg, ui.card().props('aria-modal="true" role="dialog" aria-labelledby="h0-result-title" aria-describedby="h0-result-content"'):
+                        with ui.dialog() as dlg, ui.card().props('role=dialog aria-modal=true aria-label="Hubble constant linear fit result"'):
                             ui.label(f"Linear fit result: H₀ = {H0_est:.2f} km/s/Mpc").classes("text-lg font-semibold text-blue-700")
                             with ui.pyplot():
                                 plt.subplot(2, 1, 1)
@@ -1408,9 +1516,10 @@ def create_page():
                         df['mu'] = df['mb'] - M_B
                         df['d_L_Mpc'] = 10**((df['mu']+5)/5)/1e6
                         H0v = get_H0_value()
+                        update_live_state('hubble', {'object': 'Pantheon SNe Ia', 'H0': round(float(H0v), 2), 'M_B': round(float(M_B), 2), 'active_models': [k for k, v in state.items() if v]})
 
                         # 1) v_nonrel vs d_L
-                        with vdL_col, ui.pyplot():
+                        with vdL_col, ui.pyplot(figsize=(6, 4.5)).classes("w-full"):
                             plt.errorbar(df['d_L_Mpc'], df['v_nonrel'], fmt='o', color="blue",ms=4, alpha=0.7, label="v_nonrel")
                             if state['show_vrel']:
                                 plt.errorbar(df['d_L_Mpc'], df['v_rel'], fmt='o', color="green", alpha=0.7, label="v_rel")
@@ -1426,7 +1535,7 @@ def create_page():
                             plt.legend(); plt.tight_layout()
                             aria_chart_label("Plot of velocity v versus luminosity distance d sub L")
                         # 2) v vs z
-                        with vz_col, ui.pyplot():
+                        with vz_col, ui.pyplot(figsize=(6, 4.5)).classes("w-full"):
                             plt.errorbar(df['zcmb'], df['v_nonrel'], fmt='o',  color="blue",ms=4, alpha=0.7, label="v_nonrel")
                             if state['show_vrel']:
                                 plt.errorbar(df['zcmb'], df['v_rel'], fmt='o', color="green", alpha=0.7, label="v_rel")
@@ -1444,7 +1553,7 @@ def create_page():
                             
 
                         # 4) μ vs z
-                        with mu_col, ui.pyplot():
+                        with mu_col, ui.pyplot(figsize=(6, 4.5)).classes("w-full"):
                             plt.errorbar(df['zcmb'], df['mu'], yerr=df['dmb'], fmt='o', color="blue", ms=4, alpha=0.7, capsize=2, label="μ (data)")
 
                             if state['show_mag_hubble']:
@@ -1515,21 +1624,19 @@ def create_page():
                             #plt.xscale('log'); plt.yscale('log')
                             plt.legend(); plt.tight_layout()
                             aria_chart_label("Plot of distance modulus μ versus redshift z")
-                    aria_button("Add v_rel","add relativistic velocity" ,on_click=lambda: (state.update(show_vrel=True), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button("Add Hubble line", "add Hubble line",on_click=lambda: (state.update(show_hubble_line=True), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button("Add Hubble mag","add Hubble magnitude", on_click=lambda: (state.update(show_mag_hubble=True), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button("Add CDM", "add only matter model",on_click=lambda: (state.update(show_noLambda=True), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button("Add ΛCDM", "add cosmological model",on_click=lambda: (state.update(show_lcdm=True), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Add v_rel","add relativistic velocity" ,on_click=lambda: (state.update(show_vrel=True), log_research_event('toggle_model', 'module4', 'hubble', 'v_rel'), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Add Hubble line", "add Hubble line",on_click=lambda: (state.update(show_hubble_line=True), log_research_event('toggle_model', 'module4', 'hubble', 'hubble_line'), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Add Hubble mag","add Hubble magnitude", on_click=lambda: (state.update(show_mag_hubble=True), log_research_event('toggle_model', 'module4', 'hubble', 'hubble_mag'), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Add CDM", "add only matter model",on_click=lambda: (state.update(show_noLambda=True), log_research_event('toggle_model', 'module4', 'hubble', 'CDM'), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button("Add ΛCDM", "add cosmological model",on_click=lambda: (state.update(show_lcdm=True), log_research_event('toggle_model', 'module4', 'hubble', 'LCDM'), plot_all())).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
                 plot_all()
 
 
    #panel cosmic microwave background     
         def add_cmb_activity(container):
             with container:
-                ui.label(
-    "Investigate how the Cosmic Microwave Background (CMB) affects the universe composition."
-).classes('font-bold text-3xl text-blue-100 mt-4 drop-shadow-md text-center whitespace-pre-wrap w-full').props('role=heading aria-level=2 tabindex=0')
-                with ui.dialog() as instruction_d , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-label="Instructions"'):
+                page_banner("Investigate how the Cosmic Microwave Background (CMB) affects the universe composition.")
+                with ui.dialog() as instruction_d , ui.card().classes("p-4 w-full max-w-[800px]").props('role=dialog aria-modal=true aria-label="CMB instructions"'):
                     html_info_box("""
     <h2 class="text-2xl font-bold mb-4">CMB Instructions</h2>
     <ol class="list-decimal list-inside space-y-2"> 
@@ -1541,10 +1648,10 @@ def create_page():
                     """)
                     aria_button("Close", "close popup", on_click=lambda:instruction_d.close()).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                 def open_info_dialog_cmbde():
-                    with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1000px] h-[80vh] overflow-hidden').props('role=dialog aria-modal=true'):
+                    with ui.dialog() as d, ui.card().classes('p-0 w-full max-w-[1000px] h-[80vh] overflow-hidden').props('role=dialog aria-modal=true aria-label="Scientific Info dialog"'):
                         with ui.column().classes('w-full h-full bg-white flex flex-col'):
                             with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
-                                ui.label('CMB & Dark Energy Info').classes('text-xl font-bold')
+                                ui.label('CMB & Dark Energy Info').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=d.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                             
                             with ui.tabs().classes('w-full text-white bg-slate-700 shrink-0') as tabs:
@@ -1585,21 +1692,21 @@ def create_page():
 
                 with ui.row().classes('w-full gap-4 justify-center mt-4'):
                     aria_button('Instructions', "Module Instructions", on_click=lambda:instruction_d.open()).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
-                    aria_button('Info', "Detailed Information", on_click=lambda: open_info_dialog_cmbde()).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-4 rounded shadow-md")
+                    aria_button('Scientific Info', "Open CMB and Dark Energy Scientific Information", on_click=lambda: [open_info_dialog_cmbde(), ui.run_javascript("setTimeout(() => { if (typeof MathJax !== 'undefined') { MathJax.typesetPromise(); } }, 250);")]).classes("!bg-blue-600 hover:!bg-blue-800 text-white font-bold py-2 px-6 rounded shadow-md")
                     
                     aria_button('Explore Planck CMB Simulator', "Explore the interactive Plank CMB simulator", on_click=safe_click(lambda: ui.run_javascript("window.open('https://chrisnorth.github.io/planckapps/Simulator', '_blank')"))).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
                     aria_button('ESA: The Universe According to Planck', "ESA reference website", on_click=safe_click(lambda: ui.run_javascript("window.open('https://sci.esa.int/web/planck/-/51551-simple-but-challenging-the-universe-according-to-planck','_blank')"))).classes("!bg-green-600 hover:!bg-green-700 text-white font-bold py-2 px-4 rounded shadow-md")
                 with ui.row().classes('w-full mx-auto place-items-center justify-center gap-8'):
                     
-                    aria_image('/images/univ_composition.jpg', "Image of the universe composition with dark energy,dark matter and ordinary matter").classes('w-80 h-auto rounded-lg shadow-lg border border-gray-300')
-                    aria_image('/images/power_spectrum.jpg', "Image of the power spectrum of cosmic microwave background").classes('w-80 h-auto rounded-lg shadow-lg border border-gray-300')
-                    aria_image('/images/CMB_asymmetry.jpg', "Image of CMB asymmetry in the universe").classes('w-80 h-auto rounded-lg shadow-lg border border-gray-300')
-                    aria_image('/images/Planck_freq.jpg', "Image of the plank frequency spectrum").classes('w-80 h-auto rounded-lg shadow-lg border border-gray-300')
+                    aria_image('/images/univ_composition.jpg', "Image of the universe composition with dark energy,dark matter and ordinary matter").classes('w-80 h-auto rounded-xl shadow-xl border-2 border-slate-200 bg-white p-1 hover:scale-105 transition-transform')
+                    aria_image('/images/power_spectrum.jpg', "Image of the power spectrum of cosmic microwave background").classes('w-80 h-auto rounded-xl shadow-xl border-2 border-slate-200 bg-white p-1 hover:scale-105 transition-transform')
+                    aria_image('/images/CMB_asymmetry.jpg', "Image of CMB asymmetry in the universe").classes('w-80 h-auto rounded-xl shadow-xl border-2 border-slate-200 bg-white p-1 hover:scale-105 transition-transform')
+                    aria_image('/images/Planck_freq.jpg', "Image of the plank frequency spectrum").classes('w-80 h-auto rounded-xl shadow-xl border-2 border-slate-200 bg-white p-1 hover:scale-105 transition-transform')
         
     
     
             
-        with ui.tab_panels(tabs, value='redshift').classes('w-full !bg-transparent'):
+        with ui.tab_panels(tabs, value=initial_tab).classes('w-full !bg-transparent'):
             with ui.tab_panel('redshift') as redshift_panel:
                 add_redshift_activity(redshift_panel)
 

@@ -857,7 +857,16 @@ mjx-container[display="true"] > svg {
     <script src="/static/Tone.min.js"></script>
     <script>
     let synth;
+    let harmonySynthL, harmonySynthR, pannerL, pannerR;
+    let activeAudioLoop = null;
     let isAudioActive = false;
+
+    function stopActiveAudio() {
+        if (activeAudioLoop) {
+            clearInterval(activeAudioLoop);
+            activeAudioLoop = null;
+        }
+    }
 
     function updateAudioButtons(active) {
         const ids = ['audio-button', 'audio-button-cluster'];
@@ -871,10 +880,15 @@ mjx-container[display="true"] > svg {
     }
 
     async function initAudio() {
+        stopActiveAudio();
         if (isAudioActive) {
             isAudioActive = false;
             if (synth) synth.dispose();
-            synth = null;
+            if (harmonySynthL) harmonySynthL.dispose();
+            if (harmonySynthR) harmonySynthR.dispose();
+            if (pannerL) pannerL.dispose();
+            if (pannerR) pannerR.dispose();
+            synth = harmonySynthL = harmonySynthR = pannerL = pannerR = null;
 
             updateAudioButtons(false);
             console.log("🔇 Audio deactivated");
@@ -883,8 +897,19 @@ mjx-container[display="true"] > svg {
 
         await Tone.start();
         synth = new Tone.Synth().toDestination();
-        isAudioActive = true;
 
+        // Due sinusoidi pure e morbide per Harmony Check (Sinistra = Obs, Destra = Sim/Bar)
+        pannerL = new Tone.Panner(-0.45).toDestination();
+        pannerR = new Tone.Panner(0.45).toDestination();
+        const softOpts = {
+            oscillator: { type: "sine" },
+            envelope: { attack: 0.04, decay: 0.08, sustain: 0.85, release: 0.18 },
+            volume: -10
+        };
+        harmonySynthL = new Tone.Synth(softOpts).connect(pannerL);
+        harmonySynthR = new Tone.Synth(softOpts).connect(pannerR);
+
+        isAudioActive = true;
         updateAudioButtons(true);
         console.log("✅ Audio activated");
     }
@@ -892,21 +917,73 @@ mjx-container[display="true"] > svg {
     function playSeries(series, speed=400) {
         if (!isAudioActive || !synth) return;
         if (!series || series.length === 0) return;
+        stopActiveAudio();
         let i = 0;
-        const loop = setInterval(() => {
-            if (i >= series.length) { clearInterval(loop); return; }
+        activeAudioLoop = setInterval(() => {
+            if (i >= series.length) { stopActiveAudio(); return; }
             const f = 200 + Math.log10(series[i] + 1) * 600;
             synth.triggerAttackRelease(f, "16n");
             i++;
         }, speed);
     }
 
-    function announceAudio(message) {
-        ['audio_status', 'audio_status_cluster'].forEach(id => {
-            const label = document.getElementById(id);
-            if (label) label.innerText = message;
-        });
+    // Mappatura musicale calda (220 Hz - 770 Hz) per percepire bene battimenti e unisono
+    function velToHarmonyFreq(v, vRef) {
+        const clamped = Math.max(0, Math.min(v, vRef));
+        return 220 + (clamped / vRef) * 550;
     }
+
+    function playHarmonyPairSeries(seriesA, seriesB, labelText, speed=360) {
+        if (!isAudioActive || !harmonySynthL || !harmonySynthR) return;
+        if (!seriesA || !seriesB || seriesA.length === 0) return;
+        stopActiveAudio();
+        const n = Math.min(seriesA.length, seriesB.length);
+        const vRef = Math.max(250, ...seriesA, ...seriesB) * 1.05;
+        let i = 0;
+        announceAudio(labelText);
+        activeAudioLoop = setInterval(() => {
+            if (i >= n) { stopActiveAudio(); return; }
+            const fL = velToHarmonyFreq(seriesA[i], vRef);
+            const fR = velToHarmonyFreq(seriesB[i], vRef);
+            harmonySynthL.triggerAttackRelease(fL, 0.28);
+            harmonySynthR.triggerAttackRelease(fR, 0.28);
+            i++;
+        }, speed);
+    }
+
+    function playHarmonyPairTone(valA, valB, vRef, labelText) {
+        if (!isAudioActive || !harmonySynthL || !harmonySynthR) return;
+        if (valA == null || valB == null) return;
+        stopActiveAudio();
+        const fL = velToHarmonyFreq(valA, vRef);
+        const fR = velToHarmonyFreq(valB, vRef);
+        harmonySynthL.triggerAttackRelease(fL, 1.8);
+        harmonySynthR.triggerAttackRelease(fR, 1.8);
+        announceAudio(labelText);
+    }
+
+    function playHarmonyVelObsSim() {
+        playHarmonyPairSeries(window.vObsSeries, window.vSimSeries, "Playing Harmony Check: Observed + Simulated velocity");
+    }
+    function playHarmonyVelObsBar() {
+        playHarmonyPairSeries(window.vObsSeries, window.vBarySeries, "Playing Harmony Check: Observed + Baryonic velocity");
+    }
+    function playHarmonySigmaObsSim() {
+        const ref = Math.max(1200, window.sigmaObsVal || 0, window.sigmaSimVal || 0) * 1.1;
+        playHarmonyPairTone(window.sigmaObsVal, window.sigmaSimVal, ref, "Playing Harmony Check: Observed + Simulated sigma");
+    }
+    function playHarmonySigmaObsBar() {
+        const ref = Math.max(1200, window.sigmaObsVal || 0, window.sigmaBarVal || 0) * 1.1;
+        playHarmonyPairTone(window.sigmaObsVal, window.sigmaBarVal, ref, "Playing Harmony Check: Observed + Baryonic sigma");
+    }
+
+    function announceAudio(message) {
+    ['audio_status', 'audio_status_cluster'].forEach(id => {
+        const label = document.getElementById(id);
+        if (label) label.innerText = message;
+    });
+    if (window.emitEvent) { window.emitEvent('audio_tool_used', message); }
+}
     function playSimVelCurve() { playSeries(window.vSimSeries, 400); announceAudio("Playing simulated velocity curve sound");}
     function playSimVelMean() {
         if (!isAudioActive || !synth) return;
@@ -1143,11 +1220,13 @@ mjx-container[display="true"] > svg {
         initial_tab = app.storage.user[tab_key]
 
         with ui.tabs(value=initial_tab).classes('w-full justify-center').bind_value(app.storage.user, tab_key) as tabs:
-            ui.tab('kepler', label='Kepler laws planets').props('role=tab aria-selected=true')
-            ui.tab('gal', label='Galaxy rotation curve').props('role=tab aria-selected=false')
-            ui.tab('galdm', label='Galaxy mass & DM').props('role=tab aria-selected=false')
-            ui.tab('cluster', label='Cluster velocity distribution').props('role=tab aria-selected=false')
-            ui.tab('clusdm', label='Cluster mass & DM').props('role=tab aria-selected=false')
+            tabs.on_value_change(lambda e: log_research_event('tab_change', 'module2', str(e.value)))
+            ui.on('audio_tool_used', lambda e: log_research_event('audio_play', 'module2', app.storage.user.get('module2_selected', ''), details={'action': str(e.args)}))
+            ui.tab('kepler', label='Kepler laws planets')
+            ui.tab('gal', label='Galaxy rotation curve')
+            ui.tab('galdm', label='Galaxy mass & DM')
+            ui.tab('cluster', label='Cluster velocity distribution')
+            ui.tab('clusdm', label='Cluster mass & DM')
 
         with ui.column().classes('w-full p-4 gap-4'):
       
@@ -1401,8 +1480,8 @@ mjx-container[display="true"] > svg {
                                     1. Setting the share to <b>"Everyone with the link"</b>.<br>
                                     2. Past link here.
                                 """)
-                                student_name = ui.input('Name/ Group').classes('w-full bg-slate-800 text-white px-2 rounded mt-2')
-                                sheet_link = ui.input('Paste Google Sheets link').classes('w-full bg-slate-800 text-white px-2 rounded mt-2')
+                                student_name = ui.input('Name/ Group').props('aria-label="Student or group name"').classes('w-full bg-slate-800 text-white px-2 rounded mt-2')
+                                sheet_link = ui.input('Paste Google Sheets link').props('aria-label="Paste Google Sheets share link"').classes('w-full bg-slate-800 text-white px-2 rounded mt-2')
                                 
                                 aria_button('Dowload and Save', 'cloud_download', 
                                             on_click=lambda: handle_url_submission(sheet_link, student_name)) \
@@ -1704,7 +1783,12 @@ mjx-container[display="true"] > svg {
                         </div>
                         """
 
-                
+                        update_live_state('kepler', {
+                            'object': selected_planet,
+                            'semi_major_axis_km': round(float(row['SemiMajorAxis(km)']), 1),
+                            'velocity_kms': round(float(row['Velocity(km/s)']), 2),
+                            'period_days': round(float(row['Period(days)']), 2),
+                        })
                         ui.html(html).classes('w-full').props('role=region tabindex=0 aria-label="Planet information panel"')
 
                     def open_kepler_info_dialog():
@@ -1712,7 +1796,7 @@ mjx-container[display="true"] > svg {
                             
                             with ui.column().classes('w-full h-full bg-white flex flex-col'):
                                 
-                                with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="kepler-title"'):
+                                with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                     ui.label('Kepler Laws & Mass Analysis').classes('text-xl font-bold').props('id="kepler-title" role=heading aria-level=2 tabindex=0')
                                     aria_button('Close', 'close', on_click=comp_kepler_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                                 
@@ -2109,7 +2193,7 @@ mjx-container[display="true"] > svg {
                         if os.path.exists(table_path):
                             df = pd.read_csv(table_path, header=None, names=["Property", "Value"])
                           
-                            ui.table.from_pandas(df).classes("w-full max-w-xl")
+                            ui.table.from_pandas(df).props('role=table aria-label="Physical properties table"').classes("w-full max-w-xl")
 
                             ui.html("""
     <div style="margin-top:8px; font-style:italic; text-align:center;">
@@ -2163,7 +2247,7 @@ mjx-container[display="true"] > svg {
                             ui.label("Add Dark Matter:").classes("font-bold text-lg text-slate-800")
                             dialog_dm_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
                                 .classes('w-1/2') \
-                                .props('color=purple label-always label-value="0.0%"')
+                                .props('color=purple label-always label-value="0.0%" aria-label="Dark matter fraction 3D model slider"')
                             dialog_gal_dm_badge = ui.html(
                                 'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                             ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-base font-bold border border-purple-300')
@@ -2358,7 +2442,7 @@ mjx-container[display="true"] > svg {
                         with ui.column().classes('w-full h-full bg-white flex flex-col gap-0'):
                             
                         
-                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="physics-title"'):
+                            with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                 ui.label('Physics, Math & Morphology').classes('text-xl font-bold').props('id="physics-title" role=heading aria-level=2 tabindex=0')
                                 aria_button('Close', 'close', on_click=comp_physics_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                             
@@ -2794,6 +2878,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             update_all_plots.refresh()
                             update_image.refresh()
                             update_table.refresh()
+                            log_research_event('select_object', 'module2', 'gal', clean_dataset_name(new_value))
                     
                 
                     @ui.refreshable
@@ -2820,7 +2905,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         
                     galaxy_select.on_value_change(lambda e: reload_galaxy(e.value))
                     #alpha_slider.on('update:model-value', update_all_plots.refresh)
-                    alpha_slider.on('change', lambda e: update_all_plots.refresh())
+                    alpha_slider.on('change', lambda e: (
+    update_all_plots.refresh(),
+    log_research_event('slider_change', 'module2', 'gal', clean_dataset_name(gal_state.get('current_galaxy_name')), {'f': round(float(alpha_slider.value), 2)})
+))
                     galaxy_3d_dialog.on('hide', lambda: update_all_plots.refresh())
                     if default_galaxy:
                         reload_galaxy(default_galaxy)
@@ -3007,7 +3095,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         bbox=dict(boxstyle='round,pad=0.35', facecolor='white', alpha=0.94, edgecolor='lightgray'))
                                 plt.title("χ² Minimization",fontsize=15,fontweight='bold')
                                 plt.tight_layout(pad=0.35)
-                                ui.element('div').props('role=status aria-live=polite tabindex=0 aria-label=Plot showing chi-square minimization curve; X axis is dark matter mass fraction, Y axis is chi-square').classes('hidden')
+                                ui.label('Chi-square minimization plot updated.').props('role=status aria-live=polite').classes('sr-only')
 
             
                     
@@ -3041,14 +3129,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         
                     
                         with ui.grid(columns=2).classes("w-full gap-4"):
-                            input_a = ui.number(label='Fraction 1 (0 to 1)', format='%.2f').classes('w-full')
-                            fa_in = ui.number(label="χ²(x₁)", format="%.2f").classes('w-full')
+                            input_a = ui.number(label='Fraction 1 (0 to 1)', format='%.2f').props('aria-label="First dark matter fraction"').classes('w-full')
+                            fa_in = ui.number(label="χ²(x₁)", format="%.2f").props('aria-label="First chi-squared value"').classes('w-full')
                             
-                            input_b = ui.number(label='Fraction 2 (0 to 1)', format='%.2f').classes('w-full')
-                            fb_in = ui.number(label="χ²(x₂)", format="%.2f").classes('w-full')
+                            input_b = ui.number(label='Fraction 2 (0 to 1)', format='%.2f').props('aria-label="Second dark matter fraction"').classes('w-full')
+                            fb_in = ui.number(label="χ²(x₂)", format="%.2f").props('aria-label="Second chi-squared value"').classes('w-full')
                             
-                            input_c = ui.number(label='Fraction 3 (0 to 1)', format='%.2f').classes('w-full')
-                            fc_in = ui.number(label="χ²(x₃)", format="%.2f").classes('w-full')
+                            input_c = ui.number(label='Fraction 3 (0 to 1)', format='%.2f').props('aria-label="Third dark matter fraction"').classes('w-full')
+                            fc_in = ui.number(label="χ²(x₃)", format="%.2f").props('aria-label="Third chi-squared value"').classes('w-full')
 
                      
                         for el in [input_a, input_b, input_c, fa_in, fb_in, fc_in]:
@@ -3092,7 +3180,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 ui.label('Add Dark Matter:').classes('font-bold text-base text-slate-800 whitespace-nowrap')
                                 chi2_lab_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
                                     .classes('flex-1 min-w-[200px]') \
-                                    .props('color=green label-always label-value="0.0%"')
+                                    .props('color=green label-always label-value="0.0%" aria-label="Dark matter fraction chi-squared explorer slider"')
                                 chi2_lab_dm_badge = ui.html(
                                     'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                                 ).classes('px-3 py-1 rounded-full bg-green-100 text-green-900 text-sm font-medium border border-green-300 whitespace-nowrap')
@@ -3100,7 +3188,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             with ui.row().classes('items-center gap-3'):
                                 show_residuals_switch = ui.switch(value=True) \
                                     .classes('visible-switch') \
-                                    .props('color=green label="Vertical lines: ON"')
+                                    .props('color=green label="Vertical lines: ON" aria-label="Toggle vertical residual lines"')
 
                                 aria_button(
                                     'Add point to χ²', 'Add current slider value to chi-squared plot',
@@ -3255,7 +3343,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                     def on_switch_residuals(e=None):
                         lbl = 'Vertical lines: ON' if show_residuals_switch.value else 'Vertical lines: OFF'
-                        show_residuals_switch.props(f'label="{lbl}"')
+                        show_residuals_switch.props(f'label="{lbl}" aria-label="Toggle vertical residual lines"')
                         show_residuals_switch.update()
                         render_chi2_lab_plot()
 
@@ -3265,6 +3353,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         chi2_lab_slider.update()
                         render_chi2_lab_plot()
                         chi2_lab_dialog.open()
+                        log_research_event('open_chi2_explorer', 'module2', 'gal', clean_dataset_name(gal_state.get('current_galaxy_name')))
                         await asyncio.sleep(0.1)
                         ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
 
@@ -3304,9 +3393,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     render_3d_mass_plot.refresh()
                                     await asyncio.sleep(0.1)
                                     galaxy_3d_dialog.open()
+                                    log_research_event('open_3d_model', 'module2', 'gal', gal_name, {'dm_pct': round(current_fraction * 100.0, 1)})
                                     ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
                                                                
-                                galaxy_img_disp = ui.image().classes('w-full h-36 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged galaxy image and data table"').on('click', table_dialog2.open).on('keydown.enter', table_dialog2.open)
+                                galaxy_img_disp = ui.image().props('alt="Selected galaxy image"').classes('w-full h-36 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged galaxy image and data table"').on('click', table_dialog2.open).on('keydown.enter', table_dialog2.open)
                                 with galaxy_img_disp:
                                     ui.tooltip('Click to enlarge image & view data table')
                                 galaxy_info_content = ui.column().classes('w-full text-base text-slate-900 gap-1 p-0 m-0')
@@ -3361,13 +3451,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                 height: 1rem; 
                 background: transparent;
             }
-            .audio-menu-wrapper:hover .audio-dropdown-content {
+            .audio-menu-wrapper:hover .audio-dropdown-content,
+            .audio-menu-wrapper:focus-within .audio-dropdown-content {
                 display: flex !important;
             }
         </style>
 
         <div class="audio-menu-wrapper">
-            <button style="background-color: #16a34a; transition: background-color 0.2s; display: flex; align-items: center; gap: 8px; color: white; font-weight: bold; padding: 0.5rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);" 
+            <button type="button" aria-haspopup="true" aria-label="Open Sonification Audio Tools menu" style="background-color: #16a34a; transition: background-color 0.2s; display: flex; align-items: center; gap: 8px; color: white; font-weight: bold; padding: 0.5rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);" 
                 onmouseover="this.style.backgroundColor='#15803d'" 
                 onmouseout="this.style.backgroundColor='#16a34a'">
                 🔊 Audio Tools
@@ -3396,12 +3487,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     
                     <button role="button" aria-label="Play difference velocity curves mean" onclick="playDifferenceVelMean()" style="background-color: #9333ea; color: white; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">▶ Difference (mean)</button>
                     <button role="button" aria-label="Play difference velocity curves" onclick="playDifferenceVelCurve()" style="background-color: #c084fc; color: white; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">▶ Difference (curve)</button>
+                    <button role="button" aria-label="Harmony check observed and baryonic velocity" onclick="playHarmonyVelObsBar()" style="background-color: #d97706; color: white; font-weight: bold; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">🎵 Obs + Bar</button>
+                    <button role="button" aria-label="Harmony check observed and simulated velocity" onclick="playHarmonyVelObsSim()" style="background-color: #0d9488; color: white; font-weight: bold; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">🎵 Obs + Sim</button>
                 </div>
             </div>
         </div>
         ''').classes('inline-block')
                         
-                        ui.label("").props('id=audio_status role=status aria-live=polite aria-atomic=true tabindex=0').classes('hidden')
+                        ui.label("").props('id=audio_status role=status aria-live=polite aria-atomic=true').classes('sr-only')
                 
                            
                         with ui.column().classes('w-full justify-between items-center'):
@@ -3491,7 +3584,23 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                        
                             alpha_slider.props(f'label-value="{dm_ratio_gal * 100:.1f}%"')
                             gal_dm_badge.set_content(f'M<sub>DM</sub> / M<sub>tot</sub>: <b>{dm_ratio_gal * 100:.1f}%</b>')
-
+                            mask_live = np.isfinite(v_obs_ngc) & np.isfinite(v_err_ngc) & (v_err_ngc > 0) & np.isfinite(v_total_curve)
+                            n_p_live = gal_state.get('n_params', 3)
+                            chi2_live = (
+                                round(float(np.sum(((v_obs_ngc[mask_live] - v_total_curve[mask_live]) / v_err_ngc[mask_live])**2) / max(1, int(np.sum(mask_live)) - n_p_live)), 2)
+                                if np.any(mask_live) else None
+                            )
+                            update_live_state('gal', {
+                                'object': clean_name,
+                                'slider_f': round(f, 2),
+                                'dm_percent': round(dm_ratio_gal * 100.0, 1),
+                                'v_obs_mean_kms': round(v_obs_mean, 1),
+                                'v_bar_mean_kms': round(v_bary_mean, 1),
+                                'v_sim_mean_kms': round(v_total_mean, 1),
+                                'current_chi2': chi2_live,
+                                'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in gal_state.get('chi2_points', [])],
+                                'chi2_status': chi2_state.get('slider_result', '---'),
+                            })
                             with plot_container:
                                 plot_container.clear()
                                 plt.close() 
@@ -3518,7 +3627,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     plt.grid(True)
                                     plt.legend(loc='upper left', fontsize=13)
                                     plt.tight_layout(pad=0.35)
-                                    ui.element('div').props('role=status aria-live=polite tabindex=0').classes('hidden')
+                                    ui.label('Galaxy rotation curve plot updated.').props('role=status aria-live=polite').classes('sr-only')
 
 
                         
@@ -3585,9 +3694,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     plt.grid(True)
                                     plt.tight_layout(pad=0.35)
 
-                                    ui.element('div').props(
-        'role=status aria-live=polite tabindex=0 aria-label=Total mass of the galaxy (from data), DMyonic mass (computed from data) and simulated mass updated with new dark matter value'
-    ).classes('hidden')
+                                    ui.label('Galaxy mass plot updated: baryonic, observed total, and simulated mass.').props('role=status aria-live=polite').classes('sr-only')
 
 
                         def update_morphology_plot():
@@ -3680,9 +3787,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                                         ax.legend(loc='upper right',fontsize=14)
                                         plt.tight_layout(pad=0.35)
-                                        ui.element('div').props(
-        'role=status aria-live=polite tabindex=0 aria-label=Galaxy morphology representation (from above), showing disk with baryonic component (stars,gas) and halo appears adding dark matter (slider)'
-    ).classes('hidden')
+                                        ui.label('Galaxy top-view morphology plot updated with current dark matter halo.').props('role=status aria-live=polite').classes('sr-only')
 
                                  
                     
@@ -3748,6 +3853,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             if is_duplicate:
                                 chi2_state['slider_result'] = "Point already added! Move the slider."
                                 plot_chi2_user_curve()
+                                
                                 return
                                 
                             chi2_points.append((dm_fraction, chi2_val))
@@ -3776,7 +3882,16 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             #update_all_plots.refresh()
                             plot_chi2_user_curve()
                             update_displays.refresh()
-
+                            update_live_state('gal', {
+                                'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in (gal_state.get('chi2_points') or gal_state.get('manual_points') or [])],
+                                'chi2_status': chi2_state.get('slider_result', '---'),
+                            })
+                            log_research_event('chi2_add_point', 'module2', 'gal', clean_dataset_name(gal_state.get('current_galaxy_name')), {
+    'dm_pct': round(dm_fraction * 100.0, 1),
+    'chi2': round(chi2_val, 2),
+    'n_pts': len(chi2_points),
+    'fit_status': chi2_state.get('slider_result', ''),
+})
                         def initialize_parabolic_points():
                             manual_points = gal_state['manual_points']
                             gal_state['chi2_points'].clear()
@@ -3836,6 +3951,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             accessible_notify("Points computed. Check the minimum on the plot.", type_='success')
                             update_displays.refresh()
                             plot_chi2_user_curve()
+                            update_live_state('gal', {
+                                'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in (gal_state.get('chi2_points') or gal_state.get('manual_points') or [])],
+                                'chi2_status': chi2_state.get('slider_result', '---'),
+                            })
 
                         @ui.refreshable
                         def update_displays():
@@ -3865,6 +3984,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             formula_pts["auto_update"] = False 
                             chi2_state['slider_result']= "---"
                             update_all_plots.refresh()
+                            update_live_state('gal', {
+                                'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in (gal_state.get('chi2_points') or gal_state.get('manual_points') or [])],
+                                'chi2_status': chi2_state.get('slider_result', '---'),
+                            })
 
                
                     update_all_plots()
@@ -3907,7 +4030,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             
                             with ui.column().classes('w-full h-full bg-white flex flex-col'):
                                 
-                                with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0').props('role=dialog aria-modal="true" aria-labelledby="baryonic-title"'):
+                                with ui.row().classes('w-full justify-between items-center bg-slate-900 text-white p-4 shrink-0'):
                                     ui.label('Baryonic Analysis & Galaxy Plots').classes('text-xl font-bold').props('id="baryonic-title" role=heading aria-level=2 tabindex=0')
                                     aria_button('Close', 'close', on_click=comp_baryonic_dialog.close).classes("!bg-orange-500 hover:!bg-orange-700 text-white font-bold py-2 px-4 rounded")
                                 
@@ -3929,7 +4052,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         ui.select(options=galaxy_select.options, label='Select a Galaxy Dataset') \
                                             .bind_value(galaxy_select, 'value') \
                                             .classes('w-64 mb-6 bg-slate-800 text-white rounded shadow-sm') \
-                                            .props('behavior="menu" outlined popup-content-class="bg-slate-800 text-white"') \
+                                            .props('behavior="menu" outlined popup-content-class="bg-slate-800 text-white" aria-label="Select dataset"') \
                                             .on_value_change(lambda e: update_plots_popup.refresh())
                                         plots_popup_container = ui.column().classes("w-full items-center justify-center")
                                         update_plots_popup()
@@ -4132,11 +4255,11 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     
                                     with ui.row().classes('sqrt-box items-center no-wrap gap-2'):
                                         ui.label('[').classes('math-text')
-                                        answer_vgas['el'] = aria_select_input(vars_options_gal, "...").classes('compact-select').props('dense hide-bottom-space')
+                                        answer_vgas['el'] = aria_select_input(vars_options_gal, "Select gas velocity variable").classes('compact-select').props('dense hide-bottom-space')
                                         ui.label('· |Vgas| + ϒ · (').classes('math-text')
-                                        answer_vdisk['el'] = aria_select_input(vars_options_gal, "...").classes('compact-select').props('dense hide-bottom-space')
+                                        answer_vdisk['el'] = aria_select_input(vars_options_gal, "Select disk velocity variable").classes('compact-select').props('dense hide-bottom-space')
                                         ui.label('· |Vdisk| + ').classes('math-text')
-                                        answer_vbulge['el'] = aria_select_input(vars_options_gal, "...").classes('compact-select').props('dense hide-bottom-space')
+                                        answer_vbulge['el'] = aria_select_input(vars_options_gal, "Select bulge velocity variable").classes('compact-select').props('dense hide-bottom-space')
                                         ui.label('· |Vbul|) ]').classes('math-text')
 
                                 ui.label("3) Compute Luminous Mass").classes('text-blue-200 font-bold text-lg')
@@ -4273,7 +4396,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                             table_filepath = os.path.join(GALAXY_TABLES_PATH, os.path.splitext(selected_file)[0] + ".csv")
                                             if os.path.exists(table_filepath):
                                                 df_table = pd.read_csv(table_filepath)
-                                                ui.table.from_pandas(df_table).props('aria-label=Table of selected galaxy characteristics role=table').classes('w-full max-w-xl')
+                                                ui.table.from_pandas(df_table).props('aria-label="Table of selected galaxy characteristics" role=table').classes('w-full max-w-xl')
                                                 reference_box("""
     **Galaxy information references:**  
     - [The Sky Live](https://theskylive.com/sky)  
@@ -4435,7 +4558,24 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         mark(answer_vbulge, ok_vbul)
                         mark(answer_rad, ok_r2, 'el2')
                         mark(answer_g, ok_g2, 'el2')
-
+                        field_checks = {
+                            'v_gas': ok_vgas, 'v_disk': ok_vdisk, 'v_bulge': ok_vbul,
+                            'M_bar_velocity': ok_v1, 'M_bar_radius': ok_r, 'M_bar_G': ok_g,
+                            'M_tot_velocity': ok_v2, 'M_tot_radius': ok_r2, 'M_tot_G': ok_g2,
+                            'M_DM_total_term': ok_Mtot, 'M_DM_baryon_term': ok_Mbar,
+                        }
+                        update_live_state('galdm', {
+                            'object': clean_dataset_name(galaxy_select.value),
+                            'correct_count': sum(field_checks.values()),
+                            'total_fields': len(field_checks),
+                            'wrong_fields': [k for k, v in field_checks.items() if not v],
+                        })
+                        log_research_event('formula_check', 'module2', 'galdm', clean_dataset_name(galaxy_select.value), {
+    'all_ok': all(field_checks.values()),
+    'correct': sum(field_checks.values()),
+    'total': len(field_checks),
+    'wrong_fields': [k for k, v in field_checks.items() if not v],
+})
                         if all([ok_v1, ok_v2, ok_r, ok_g, ok_Mtot, ok_Mbar, ok_vgas, ok_vdisk, ok_vbul, ok_r2, ok_g2]):
                             accessible_notify('All correct! Running analysis...', type_='success')
                             update_galaxy_mass_analysis()
@@ -4909,7 +5049,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             ui.html(f"""
     <div style="text-align:center; width:100%">
         
-        <img src="{web}" style="width:100%; max-width:450px; border-radius:12px;">
+        <img src="{web}" alt="Selected galaxy cluster image" style="width:100%; max-width:450px; border-radius:12px;">
 
         <p><em>
             Image references:<br>
@@ -4942,7 +5082,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         if os.path.exists(table_path):
                             df = pd.read_csv(table_path, header=None,names=["Property", "Value"])
                             
-                            ui.table.from_pandas(df).classes("w-full max-w-xl")
+                            ui.table.from_pandas(df).props('role=table aria-label="Physical properties table"').classes("w-full max-w-xl")
                             #html_table = df.to_html(index=False, classes="nice-table", border=0)
 
                             ui.html(f"""
@@ -5012,7 +5152,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             ui.label("Add Dark Matter:").classes("font-bold text-lg text-slate-800")
                             dialog_cluster_dm_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
                                 .classes('w-1/2') \
-                                .props('color=purple label-always label-value="0.0%"')
+                                .props('color=purple label-always label-value="0.0%" aria-label="Dark matter fraction 3D model slider"')
                             dialog_cluster_dm_badge = ui.html(
                                 'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                             ).classes('px-3 py-1 rounded-full bg-purple-100 text-purple-900 text-base font-bold border border-purple-300')
@@ -5286,7 +5426,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         
                         sim_timer.activate()
                     with ui.dialog() as sim_dialog, ui.card().classes('p-4 w-full max-w-[800px] overflow-x-auto').props('aria-label="Cluster galaxies velocity simulation" role=dialog aria-modal=true'):
-                        ui.label('Cluster Galaxies Velocities View').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0 aria-label=Galaxy Simulation View')
+                        ui.label('Cluster Galaxies Velocities View').classes('text-xl font-bold').props('role=heading aria-level=2 tabindex=0 aria-label="Galaxy Simulation View"')
                         
                         with ui.row().classes('w-full justify-center gap-4 p-4'):
                             with ui.column().classes('flex-1 items-center gap-2'):
@@ -5694,12 +5834,25 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             cluster_state['chi2_slider_result'] = "Add more points to find the minimum."
 
                         plot_cluster_chi2_curve()
-                    
+                        update_live_state('cluster', {
+                            'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in cluster_state.get('chi2_points', [])],
+                            'chi2_status': cluster_state.get('chi2_slider_result', '---'),
+                        })
+                        log_research_event('chi2_add_point', 'module2', 'cluster', clean_dataset_name(cluster_state.get('select')), {
+    'dm_pct': round(dm_ratio_display * 100.0, 1),
+    'chi2_binned': round(chi2_val, 2),
+    'n_pts': len(cluster_state['chi2_points']),
+    'fit_status': cluster_state.get('chi2_slider_result', ''),
+})
                         
                     def refresh_cluster_chi2_plot():
                         cluster_state['chi2_points'].clear()
                         cluster_state['chi2_slider_result'] = "---"
                         plot_cluster_chi2_curve()
+                        update_live_state('cluster', {
+                            'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in cluster_state.get('chi2_points', [])],
+                            'chi2_status': cluster_state.get('chi2_slider_result', '---'),
+                        })
 
                    
                   
@@ -5747,7 +5900,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     ui.label('Add Dark Matter:').classes('font-bold text-base text-slate-800 whitespace-nowrap')
                                     cluster_chi2_lab_slider = ui.slider(min=0.0, max=2.0, value=0.0, step=0.01) \
                                         .classes('flex-1 min-w-[200px]') \
-                                        .props('color=green label-always label-value="0.0%"')
+                                        .props('color=green label-always label-value="0.0%" aria-label="Dark matter fraction chi-squared explorer slider"')
                                     cluster_chi2_lab_dm_badge = ui.html(
                                         'M<sub>DM</sub> / M<sub>tot</sub>: <b>0.0%</b>'
                                     ).classes('px-3 py-1 rounded-full bg-green-100 text-green-900 text-sm font-medium border border-green-300 whitespace-nowrap')
@@ -5755,7 +5908,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 with ui.row().classes('items-center gap-3'):
                                     cluster_show_diffs_switch = ui.switch(value=True) \
                                         .classes('visible-switch') \
-                                        .props('color=green label="Vertical lines: ON"')
+                                        .props('color=green label="Vertical lines: ON" aria-label="Toggle vertical residual lines"')
 
                                     aria_button(
                                         'Add point to χ²', 'Add current slider value to cluster chi-squared plot',
@@ -5956,13 +6109,15 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
 
                         def on_cluster_switch_diffs(e=None):
                             lbl = 'Vertical lines: ON' if cluster_show_diffs_switch.value else 'Vertical lines: OFF'
-                            cluster_show_diffs_switch.props(f'label="{lbl}"')
+                            cluster_show_diffs_switch.props(f'label="{lbl}" aria-label="Toggle vertical residual lines"')
                             cluster_show_diffs_switch.update()
                             render_cluster_chi2_lab_plot()
 
                         async def open_cluster_chi2_lab_dialog():
                             render_cluster_chi2_lab_plot()
                             cluster_chi2_lab_dialog.open()
+                            log_research_event('open_chi2_explorer', 'module2', 'cluster', clean_dataset_name(cluster_state.get('select')))
+                            
                             await asyncio.sleep(0.1)
                             ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
 
@@ -5981,9 +6136,10 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         render_3d_cluster_plot.refresh()
                                         await asyncio.sleep(0.1)
                                         cluster_3d_dialog.open()
+                                        log_research_event('open_3d_model', 'module2', 'cluster', clean_dataset_name(cluster_state.get('select')))
                                         ui.run_javascript("setTimeout(() => { window.dispatchEvent(new Event('resize')); }, 200);")
 
-                                    cluster_img_display = ui.image().classes('w-full h-36 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged cluster image and data table"').on('click', table_dialog_cluster.open).on('keydown.enter', table_dialog_cluster.open)
+                                    cluster_img_display = ui.image().props('alt="Selected galaxy cluster image"').classes('w-full h-36 rounded-lg cursor-pointer hover:scale-105 transition-transform shadow-sm border border-blue-200').props('role=button tabindex=0 aria-label="Open enlarged cluster image and data table"').on('click', table_dialog_cluster.open).on('keydown.enter', table_dialog_cluster.open)
                                     with cluster_img_display:
                                         ui.tooltip('Click to enlarge image & view data table')
                                     cluster_info_content = ui.column().classes('w-full text-base text-slate-900 gap-1 p-0 m-0')
@@ -6043,13 +6199,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                 height: 1rem; 
                 background: transparent;
             }
-            .sigma-audio-menu-wrapper:hover .sigma-audio-dropdown-content {
+            .sigma-audio-menu-wrapper:hover .sigma-audio-dropdown-content,
+            .sigma-audio-menu-wrapper:focus-within .sigma-audio-dropdown-content {
                 display: flex !important;
             }
         </style>
 
         <div class="sigma-audio-menu-wrapper">
-            <button style="background-color: #16a34a; transition: background-color 0.2s; display: flex; align-items: center; gap: 8px; color: white; font-weight: bold; padding: 0.5rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);" 
+            <button type="button" aria-haspopup="true" aria-label="Open Sonification Audio Tools menu" style="background-color: #16a34a; transition: background-color 0.2s; display: flex; align-items: center; gap: 8px; color: white; font-weight: bold; padding: 0.5rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);" 
                 onmouseover="this.style.backgroundColor='#15803d'" 
                 onmouseout="this.style.backgroundColor='#16a34a'">
                 🔊 Audio Tools
@@ -6079,12 +6236,14 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                     
                     <button role="button" aria-label="Play differences dispersion velocities mean" onclick="playDifferenceSigmaMean()" style="background-color: #9333ea; color: white; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">▶ Difference σ (mean)</button>
                     <button role="button" aria-label="Play differences dispersion velocities" onclick="playDifferenceSigmaCurve()" style="background-color: #c084fc; color: white; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">▶ Difference σ (curve)</button>
+                    <button role="button" aria-label="Harmony check observed and baryonic sigma" onclick="playHarmonySigmaObsBar()" style="background-color: #d97706; color: white; font-weight: bold; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">🎵 Obs + Bar</button>
+                    <button role="button" aria-label="Harmony check observed and simulated sigma" onclick="playHarmonySigmaObsSim()" style="background-color: #0d9488; color: white; font-weight: bold; padding: 0.5rem; border-radius: 0.25rem; text-align: left; font-size: 0.875rem; border: none; cursor: pointer;">🎵 Obs + Sim</button>
                 </div>
             </div>
         </div>
         ''').classes('inline-block')
 
-                            ui.label("").props('id=audio_status_cluster role=status aria-live=polite aria-atomic=true tabindex=0').classes('hidden')
+                            ui.label("").props('id=audio_status_cluster role=status aria-live=polite aria-atomic=true').classes('sr-only')
                                 
                                   
                             with ui.column().classes('w-full justify-between items-center'):
@@ -6155,9 +6314,13 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         refresh_cluster_plots(full_anim=True)
                         update_cluster_image.refresh()
                         update_cluster_table.refresh()
+                        log_research_event('select_object', 'module2', 'cluster', clean_dataset_name(new_value))
 
                     #dm_slider.on_value_change(lambda: refresh_cluster_plots(full_anim=False))
-                    dm_slider.on('change', lambda e: refresh_cluster_plots(full_anim=False))
+                    dm_slider.on('change', lambda e: (
+    refresh_cluster_plots(full_anim=False),
+    log_research_event('slider_change', 'module2', 'cluster', clean_dataset_name(cluster_state.get('select')), {'f': round(float(dm_slider.value), 2)})
+))
                     cluster_3d_dialog.on('hide', lambda: refresh_cluster_plots(full_anim=False)) 
 
                     #dm_slider.on('update:model-value', refresh_cluster_plots.refresh)
@@ -6237,7 +6400,16 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                             select_name = cluster_state.get("select", "Abell1656(Coma).csv")
                             clean_name = clean_dataset_name(select_name)
                             cluster_title_label.set_text(f"Cluster Info: {clean_name}")
-
+                            update_live_state('cluster', {
+                                'object': clean_name,
+                                'slider_f': round(f, 2),
+                                'dm_percent': round(dm_ratio_display * 100.0, 1),
+                                'sigma_obs_kms': round(float(sigma_obs), 1),
+                                'sigma_bar_kms': round(float(sigma_bar), 1),
+                                'sigma_sim_kms': round(float(sigma_sim), 1),
+                                'chi2_points': [(round(x * 100.0, 1), round(y, 2)) for x, y in cluster_state.get('chi2_points', [])],
+                                'chi2_status': cluster_state.get('chi2_slider_result', '---'),
+                            })
                             cluster_info_content.clear()
                             with cluster_info_content:
                                 ui.html(f"""
@@ -6322,8 +6494,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                             plt.tight_layout(pad=0.35)
                                             plt.grid(True, axis='y', linestyle='--', alpha=0.7)
                                             ui.element('div').props(
-                                                'role=status aria-live=polite tabindex=0 aria-label=Histogram showing the observed peculiar velocities of galaxies in the cluster in blue, the baryonic component in red and the simulated velocities in green, which depend on the dark matter fraction set by the slider'
-                                            ).classes('hidden')
+                                                'role=status aria-live=polite aria-label="Histogram showing the observed peculiar velocities of galaxies in the cluster in blue, the baryonic component in red and the simulated velocities in green, which depend on the dark matter fraction set by the slider"'
+                                            ).classes('sr-only')
 
                                     with plot_container_scatter:
                                         plot_container_scatter.clear()
@@ -6347,8 +6519,8 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                             plt.grid(True, linestyle='--', alpha=0.7)
                                             plt.tight_layout(pad=0.35)
                                             ui.element('div').props(
-                                                'role=status aria-live=polite tabindex=0 aria-label=Scatter plot showing the observed peculiar velocities of galaxies in the cluster in blue, the baryonic component in red and the simulated velocities in green, which depend on the dark matter fraction set by the slider'
-                                            ).classes('hidden')
+                                                'role=status aria-live=polite aria-label="Scatter plot showing the observed peculiar velocities of galaxies in the cluster in blue, the baryonic component in red and the simulated velocities in green, which depend on the dark matter fraction set by the slider"'
+                                            ).classes('sr-only')
                                 except Exception as ex:
                                     print(f"Render error in update_coma_histogram_v2: {ex}")
                                     return
@@ -6399,6 +6571,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                 )
 
                             plot_cluster_chi2_curve()
+                            
 
                         except Exception as ex:
                             print(f"Error in update_coma_histogram_v2: {ex}")
@@ -6422,7 +6595,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                 with ui.tab_panel('clusdm').props('role=tabpanel'):
                     #with ui.card().classes("p-4 !bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg shadow-lg"):
                     page_banner("Explore how virial theorem reveals dark matter in galaxy clusters.")
-                    with ui.dialog() as inst_dialog, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('aria-label=Instructions for cluster mass activities'):
+                    with ui.dialog() as inst_dialog, ui.card().classes('p-4 w-full max-w-[1200px] overflow-x-auto').props('aria-label="Instructions for cluster mass activities"'):
                         html_info_box(r"""
         <h3>Cluster Mass Analysis</h3>
         <p>Imagine analyzing a <b>galaxy cluster</b> to reveal dark matter.</p>
@@ -6554,7 +6727,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         ui.select(options=cluster_select.options, label='Select a Cluster Dataset') \
                                             .bind_value(cluster_select, 'value') \
                                             .classes('w-64 mb-6 bg-slate-800 text-white rounded shadow-sm') \
-                                            .props('behavior="menu" outlined popup-content-class="bg-slate-800 text-white"') \
+                                            .props('behavior="menu" outlined popup-content-class="bg-slate-800 text-white" aria-label="Select dataset"') \
                                             .on_value_change(lambda e: update_cluster_popup_plots.refresh())
                                   
                                         cluster_popup_container = ui.column().classes("w-full items-center justify-center")
@@ -7143,7 +7316,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                         fig.update_traces(marker=dict(size=12, line=dict(width=1, color='black')), opacity=0.8)
                                         ui.plotly(fig).classes('w-full max-w-4xl h-96 plot-card-3d')
                                         
-                                        ui.element('div').props('role=img tabindex=0 aria-label=Interactive scatter plot showing the dark matter fraction vs total mass for all analyzed clusters')
+                                        ui.element('div').props('role=img tabindex=0 aria-label="Interactive scatter plot showing the dark matter fraction vs total mass for all analyzed clusters"')
 
                                     # Sezione dedicata a Immagine e Tabella del Cluster attualmente selezionato
                                     selected_file = cluster_select.value
@@ -7171,7 +7344,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                                     table_filepath = os.path.join(CLUSTER_TABLES_PATH, os.path.splitext(selected_file)[0] + ".csv")
                                                 if os.path.exists(table_filepath):
                                                     df_table = pd.read_csv(table_filepath, header=None, names=["Property", "Value"])
-                                                    ui.table.from_pandas(df_table).props('aria-label=Table of the selected galaxy cluster characteristics role=table').classes('w-full max-w-xl')
+                                                    ui.table.from_pandas(df_table).props('aria-label="Table of the selected galaxy cluster characteristics" role=table').classes('w-full max-w-xl')
                                                     reference_box("""
         **Cluster data references:**  
         - [Wikipedia: List of galaxy clusters](https://en.wikipedia.org/wiki/List_of_galaxy_groups_and_clusters)  
@@ -7258,6 +7431,19 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                                     else:
                                         el.classes(add='border-red-500')
                                         all_ok = False
+                            wrong_idx = [i + 1 for i, (_, ok) in enumerate(checks_list) if not ok]
+                            update_live_state('clusdm', {
+                                'object': clean_dataset_name(cluster_select.value) if cluster_files else '',
+                                'correct_count': len(checks_list) - len(wrong_idx),
+                                'total_fields': len(checks_list),
+                                'wrong_step_numbers': wrong_idx,
+                            })
+                            log_research_event('formula_check', 'module2', 'clusdm', clean_dataset_name(cluster_select.value) if cluster_files else '', {
+    'all_ok': all_ok,
+    'correct': len(checks_list) - len(wrong_idx),
+    'total': len(checks_list),
+    'wrong_steps': wrong_idx,
+})
 
                             if all_ok:
                                 accessible_notify('Correct! Analysis running...', type_='success')
@@ -7269,7 +7455,7 @@ The structural parameters \( \rho_s, r_s, \Upsilon_{\mathrm{disk}} \) (and \( \U
                         with ui.row().classes('w-full justify-center'):
                             with ui.column().classes('flex-1 items-center '):
 
-                                aria_button("Run Analysis", "Ruon the analysis to make the plots",on_click=lambda:check_and_run_cluster()).classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-2 px-4 rounded")
+                                aria_button("Run Analysis", "Run the analysis to make the plots",on_click=lambda:check_and_run_cluster()).classes("!bg-green-600 hover:!bg-green-800 text-white font-bold py-2 px-4 rounded")
                           
                         cluster_select.on('update:model-value', lambda e: update_cluster_popup_plots.refresh())
 
